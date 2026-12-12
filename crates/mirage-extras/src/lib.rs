@@ -8,6 +8,7 @@
 
 pub mod error;
 pub mod memory_governor;
+pub mod userscript;
 pub mod vault;
 
 pub use self::error::{ExtrasError, ExtrasResult};

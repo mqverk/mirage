@@ -14,7 +14,7 @@ use crate::error::{ExtrasError, ExtrasResult};
 use mirage_core::{HibernationPolicy, TabId, TabSnapshot};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 /// Fallback page size when `/proc/self/auxv` cannot be read.
 const FALLBACK_PAGE_SIZE: u64 = 4096;
@@ -374,6 +374,7 @@ fn unix_now() -> u64 {
 mod tests {
     use super::*;
     use mirage_core::{ContainerId, TabId};
+    use std::time::Duration;
 
     fn policy(budget: u64, idle_after: Duration) -> HibernationPolicy {
         HibernationPolicy {
