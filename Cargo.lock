@@ -646,18 +646,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "async-native-tls"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37dd6b179962fe4048a6f81d4c0d7ed419a21fdf49204b4c6b04971693358e79"
-dependencies = [
- "futures-util",
- "native-tls",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
 name = "async-net"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -894,7 +882,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"
 dependencies = [
  "aws-lc-sys",
- "untrusted 0.7.1",
  "zeroize",
 ]
 
@@ -1222,7 +1209,7 @@ dependencies = [
  "base64 0.22.1",
  "blake2",
  "chacha20poly1305",
- "hex",
+ "hex 0.4.3",
  "hmac 0.12.1",
  "ip_network",
  "ip_network_table",
@@ -1233,7 +1220,7 @@ dependencies = [
  "rand_core 0.6.4",
  "ring",
  "tracing",
- "untrusted 0.9.0",
+ "untrusted",
  "x25519-dalek 2.0.1",
 ]
 
@@ -1695,6 +1682,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "commoncrypto"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d056a8586ba25a1e4d61cb090900e495952c7886786fc55f909ab2f819b69007"
+dependencies = [
+ "commoncrypto-sys",
+]
+
+[[package]]
+name = "commoncrypto-sys"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fed34f46747aa73dfaa578069fd8279d2818ade2b55f38f22a9401c7f4083e2"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "compression-codecs"
 version = "0.4.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1995,6 +2000,18 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "hybrid-array",
  "rand_core 0.10.1",
+]
+
+[[package]]
+name = "crypto-hash"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a77162240fd97248d19a564a565eb563a3f592b386e4136fb300909e67dddca"
+dependencies = [
+ "commoncrypto",
+ "hex 0.3.2",
+ "openssl",
+ "winapi",
 ]
 
 [[package]]
@@ -3519,6 +3536,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "futures-rustls"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8f2f12607f92c69b12ed746fabf9ca4f5c482cba46679c1a75b874ed7c26adb"
+dependencies = [
+ "futures-io",
+ "rustls",
+ "rustls-pki-types",
+]
+
+[[package]]
 name = "futures-sink"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3995,6 +4023,12 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "hex"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "805026a5d0141ffc30abb3be3173848ad46a1b1664fe632428479619a3644d77"
+
+[[package]]
+name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
@@ -4006,19 +4040,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea9b43710d47761c90da994eeec7e1bee50095f2b4bcdfd42acd67ca5f814e47"
 dependencies = [
  "async-trait",
+ "bytes",
  "cfg-if",
  "data-encoding",
+ "form_urlencoded",
  "futures-channel",
  "futures-io",
  "futures-util",
+ "h2",
  "hickory-proto",
+ "http",
  "idna",
  "ipnet",
  "jni",
+ "pin-project-lite",
+ "quinn",
  "rand 0.10.5",
+ "rustls",
  "thiserror 2.0.21",
  "tinyvec",
  "tokio",
+ "tokio-rustls",
  "tracing",
  "url",
 ]
@@ -4060,12 +4102,15 @@ dependencies = [
  "ndk-context",
  "once_cell",
  "parking_lot 0.12.5",
+ "quinn",
  "rand 0.10.5",
  "resolv-conf",
+ "rustls",
  "smallvec",
  "system-configuration",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-rustls",
  "tracing",
 ]
 
@@ -4252,7 +4297,7 @@ dependencies = [
  "libc",
  "percent-encoding",
  "pin-project-lite",
- "socket2 0.6.7",
+ "socket2",
  "sync_wrapper",
  "tokio",
  "tower-service",
@@ -4915,7 +4960,7 @@ version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7abb1e07b0e8d30f90c5555a8201d19176373d6a6bad988f7a44bbe89d3877b8"
 dependencies = [
- "socket2 0.6.7",
+ "socket2",
  "widestring",
  "windows-link 0.101.0",
  "windows-registry",
@@ -5349,7 +5394,7 @@ dependencies = [
  "dashmap",
  "futures",
  "governor",
- "hex",
+ "hex 0.4.3",
  "http",
  "intervaltree",
  "itertools 0.15.0",
@@ -5379,7 +5424,7 @@ dependencies = [
  "serde_urlencoded",
  "serde_with",
  "size_format",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-socks",
@@ -5443,7 +5488,7 @@ dependencies = [
  "data-encoding",
  "directories 6.0.0",
  "encoding_rs",
- "hex",
+ "hex 0.4.3",
  "itertools 0.15.0",
  "librqbit-bencode",
  "librqbit-buffers",
@@ -5503,7 +5548,7 @@ dependencies = [
  "futures",
  "libc",
  "network-interface",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5557,7 +5602,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4633bfa4c77dd7153be92584947d669a0ff8f61b82bb8bf283ff5f11ddee75be"
 dependencies = [
  "assert_cfg",
- "aws-lc-rs",
+ "crypto-hash",
 ]
 
 [[package]]
@@ -5605,7 +5650,7 @@ dependencies = [
  "reqwest 0.13.5",
  "serde",
  "serde_derive",
- "socket2 0.6.7",
+ "socket2",
  "tokio",
  "tracing",
  "url",
@@ -5627,7 +5672,7 @@ dependencies = [
  "rand 0.9.5",
  "ringbuf",
  "rustc-hash 2.1.4",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -5956,7 +6001,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "futures",
- "hex",
+ "hex 0.4.3",
  "librqbit",
  "mirage-core",
  "parking_lot 0.12.5",
@@ -5965,7 +6010,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
- "tempfile",
  "tokio",
  "tokio-util",
  "tracing",
@@ -5999,16 +6043,17 @@ dependencies = [
  "argon2",
  "base64 0.22.1",
  "chacha20poly1305",
- "ego-tree",
+ "directories 5.0.1",
  "mirage-core",
+ "parking_lot 0.12.5",
  "pulldown-cmark",
  "rand 0.8.8",
- "regex",
  "reqwest 0.12.28",
+ "rusqlite",
  "scraper",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "tokio",
  "tracing",
  "url",
 ]
@@ -6034,15 +6079,16 @@ name = "mirage-net"
 version = "0.1.0"
 dependencies = [
  "arti-client",
+ "base64 0.22.1",
  "boringtun",
+ "futures",
  "hickory-resolver",
+ "libc",
  "mirage-core",
  "parking_lot 0.12.5",
  "rand 0.8.8",
- "reqwest 0.12.28",
  "serde",
  "serde_json",
- "socket2 0.5.10",
  "tokio",
  "tor-rtcompat",
  "tracing",
@@ -6443,23 +6489,6 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap 2.15.0",
  "rustc-hash 1.1.0",
-]
-
-[[package]]
-name = "native-tls"
-version = "0.2.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
-dependencies = [
- "libc",
- "log",
- "openssl",
- "openssl-probe",
- "openssl-sys",
- "schannel",
- "security-framework",
- "security-framework-sys",
- "tempfile",
 ]
 
 [[package]]
@@ -8112,7 +8141,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash 2.1.4",
  "rustls",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -8151,7 +8180,7 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "once_cell",
- "socket2 0.6.7",
+ "socket2",
  "tracing",
  "windows-sys 0.61.2",
 ]
@@ -8562,7 +8591,6 @@ checksum = "eddd3ca559203180a307f12d114c268abf583f59b03cb906fd0b3ff8646c1147"
 dependencies = [
  "base64 0.22.1",
  "bytes",
- "futures-channel",
  "futures-core",
  "futures-util",
  "http",
@@ -8732,7 +8760,7 @@ dependencies = [
  "cfg-if",
  "getrandom 0.2.17",
  "libc",
- "untrusted 0.9.0",
+ "untrusted",
  "windows-sys 0.52.0",
 ]
 
@@ -8992,7 +9020,7 @@ dependencies = [
  "aws-lc-rs",
  "ring",
  "rustls-pki-types",
- "untrusted 0.9.0",
+ "untrusted",
 ]
 
 [[package]]
@@ -9393,7 +9421,7 @@ dependencies = [
  "base64 0.23.1",
  "bs58",
  "chrono",
- "hex",
+ "hex 0.4.3",
  "indexmap 1.9.3",
  "indexmap 2.15.0",
  "jiff 0.2.46",
@@ -11221,16 +11249,6 @@ dependencies = [
 
 [[package]]
 name = "socket2"
-version = "0.5.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e22376abed350d73dd1cd119b57ffccad95b4e585a7cda43e286245ce23c0678"
-dependencies = [
- "libc",
- "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "socket2"
 version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
@@ -12086,7 +12104,7 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "signal-hook-registry",
- "socket2 0.6.7",
+ "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",
 ]
@@ -12310,7 +12328,7 @@ dependencies = [
  "educe",
  "extend",
  "getrandom 0.4.4",
- "hex",
+ "hex 0.4.3",
  "itertools 0.15.0",
  "libc",
  "paste",
@@ -12555,7 +12573,7 @@ checksum = "543cd2e0796c7959fe89a2c264ea09ebbb0d1bb70ce4870a2b394ee8d099bbea"
 dependencies = [
  "derive_more",
  "digest 0.11.3",
- "hex",
+ "hex 0.4.3",
  "imara-diff",
  "static_assertions",
  "thiserror 2.0.21",
@@ -12574,7 +12592,7 @@ dependencies = [
  "base64ct",
  "derive_more",
  "futures",
- "hex",
+ "hex 0.4.3",
  "http",
  "httparse",
  "httpdate",
@@ -12628,7 +12646,7 @@ dependencies = [
  "fs-mistrust",
  "fslock-guard",
  "futures",
- "hex",
+ "hex 0.4.3",
  "humantime",
  "humantime-serde",
  "itertools 0.15.0",
@@ -12754,7 +12772,7 @@ dependencies = [
  "derive-deftly",
  "derive_more",
  "digest 0.11.3",
- "hex",
+ "hex 0.4.3",
  "humantime",
  "itertools 0.15.0",
  "paste",
@@ -12849,7 +12867,7 @@ dependencies = [
  "derive-deftly",
  "derive_builder_fork_arti",
  "derive_more",
- "hex",
+ "hex 0.4.3",
  "itertools 0.15.0",
  "safelog",
  "serde",
@@ -12883,7 +12901,7 @@ dependencies = [
  "getrandom 0.2.17",
  "getrandom 0.3.4",
  "getrandom 0.4.4",
- "hex",
+ "hex 0.4.3",
  "rand 0.10.5",
  "rand_chacha 0.10.0",
  "rand_core 0.10.1",
@@ -13013,7 +13031,7 @@ dependencies = [
  "educe",
  "enumset",
  "extend",
- "hex",
+ "hex 0.4.3",
  "hostname-validator",
  "humantime",
  "ipnet",
@@ -13181,7 +13199,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ecbaf82921338764c80b302abf5a75671400cc26d1daf3ee91826c653d5b9fc"
 dependencies = [
  "amplify",
- "async-native-tls",
  "async-trait",
  "async_executors",
  "asynchronous-codec",
@@ -13192,12 +13209,15 @@ dependencies = [
  "dyn-clone",
  "educe",
  "futures",
- "hex",
+ "futures-rustls",
+ "hex 0.4.3",
  "libc",
- "native-tls",
  "paste",
  "pin-project",
- "socket2 0.6.7",
+ "rustls",
+ "rustls-pki-types",
+ "rustls-webpki",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -13626,12 +13646,6 @@ dependencies = [
  "crypto-common 0.2.2",
  "ctutils",
 ]
-
-[[package]]
-name = "untrusted"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a156c684c91ea7d62626509bce3cb4e1d9ed5c4d978f7b4352658f96a4c26b4a"
 
 [[package]]
 name = "untrusted"
@@ -15457,7 +15471,7 @@ dependencies = [
  "event-listener",
  "futures-core",
  "futures-lite",
- "hex",
+ "hex 0.4.3",
  "libc",
  "ordered-stream",
  "rustix 1.1.6",
