@@ -894,6 +894,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2dbbdc8722ddc7f6da71858a981715a41419aec33c97fee383567cece1b67ba8"
 dependencies = [
  "aws-lc-sys",
+ "untrusted 0.7.1",
  "zeroize",
 ]
 
@@ -1221,7 +1222,7 @@ dependencies = [
  "base64 0.22.1",
  "blake2",
  "chacha20poly1305",
- "hex 0.4.3",
+ "hex",
  "hmac 0.12.1",
  "ip_network",
  "ip_network_table",
@@ -1232,7 +1233,7 @@ dependencies = [
  "rand_core 0.6.4",
  "ring",
  "tracing",
- "untrusted",
+ "untrusted 0.9.0",
  "x25519-dalek 2.0.1",
 ]
 
@@ -1694,24 +1695,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "commoncrypto"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d056a8586ba25a1e4d61cb090900e495952c7886786fc55f909ab2f819b69007"
-dependencies = [
- "commoncrypto-sys",
-]
-
-[[package]]
-name = "commoncrypto-sys"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1fed34f46747aa73dfaa578069fd8279d2818ade2b55f38f22a9401c7f4083e2"
-dependencies = [
- "libc",
-]
-
-[[package]]
 name = "compression-codecs"
 version = "0.4.49"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2012,18 +1995,6 @@ checksum = "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453"
 dependencies = [
  "hybrid-array",
  "rand_core 0.10.1",
-]
-
-[[package]]
-name = "crypto-hash"
-version = "0.3.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8a77162240fd97248d19a564a565eb563a3f592b386e4136fb300909e67dddca"
-dependencies = [
- "commoncrypto",
- "hex 0.3.2",
- "openssl",
- "winapi",
 ]
 
 [[package]]
@@ -4024,12 +3995,6 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "hex"
-version = "0.3.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "805026a5d0141ffc30abb3be3173848ad46a1b1664fe632428479619a3644d77"
-
-[[package]]
-name = "hex"
 version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70"
@@ -5384,7 +5349,7 @@ dependencies = [
  "dashmap",
  "futures",
  "governor",
- "hex 0.4.3",
+ "hex",
  "http",
  "intervaltree",
  "itertools 0.15.0",
@@ -5478,7 +5443,7 @@ dependencies = [
  "data-encoding",
  "directories 6.0.0",
  "encoding_rs",
- "hex 0.4.3",
+ "hex",
  "itertools 0.15.0",
  "librqbit-bencode",
  "librqbit-buffers",
@@ -5592,7 +5557,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4633bfa4c77dd7153be92584947d669a0ff8f61b82bb8bf283ff5f11ddee75be"
 dependencies = [
  "assert_cfg",
- "crypto-hash",
+ "aws-lc-rs",
 ]
 
 [[package]]
@@ -5991,7 +5956,7 @@ version = "0.1.0"
 dependencies = [
  "bytes",
  "futures",
- "hex 0.4.3",
+ "hex",
  "librqbit",
  "mirage-core",
  "parking_lot 0.12.5",
@@ -6000,6 +5965,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.10.9",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tracing",
@@ -8766,7 +8732,7 @@ dependencies = [
  "cfg-if",
  "getrandom 0.2.17",
  "libc",
- "untrusted",
+ "untrusted 0.9.0",
  "windows-sys 0.52.0",
 ]
 
@@ -9026,7 +8992,7 @@ dependencies = [
  "aws-lc-rs",
  "ring",
  "rustls-pki-types",
- "untrusted",
+ "untrusted 0.9.0",
 ]
 
 [[package]]
@@ -9427,7 +9393,7 @@ dependencies = [
  "base64 0.23.1",
  "bs58",
  "chrono",
- "hex 0.4.3",
+ "hex",
  "indexmap 1.9.3",
  "indexmap 2.15.0",
  "jiff 0.2.46",
@@ -12344,7 +12310,7 @@ dependencies = [
  "educe",
  "extend",
  "getrandom 0.4.4",
- "hex 0.4.3",
+ "hex",
  "itertools 0.15.0",
  "libc",
  "paste",
@@ -12589,7 +12555,7 @@ checksum = "543cd2e0796c7959fe89a2c264ea09ebbb0d1bb70ce4870a2b394ee8d099bbea"
 dependencies = [
  "derive_more",
  "digest 0.11.3",
- "hex 0.4.3",
+ "hex",
  "imara-diff",
  "static_assertions",
  "thiserror 2.0.21",
@@ -12608,7 +12574,7 @@ dependencies = [
  "base64ct",
  "derive_more",
  "futures",
- "hex 0.4.3",
+ "hex",
  "http",
  "httparse",
  "httpdate",
@@ -12662,7 +12628,7 @@ dependencies = [
  "fs-mistrust",
  "fslock-guard",
  "futures",
- "hex 0.4.3",
+ "hex",
  "humantime",
  "humantime-serde",
  "itertools 0.15.0",
@@ -12788,7 +12754,7 @@ dependencies = [
  "derive-deftly",
  "derive_more",
  "digest 0.11.3",
- "hex 0.4.3",
+ "hex",
  "humantime",
  "itertools 0.15.0",
  "paste",
@@ -12883,7 +12849,7 @@ dependencies = [
  "derive-deftly",
  "derive_builder_fork_arti",
  "derive_more",
- "hex 0.4.3",
+ "hex",
  "itertools 0.15.0",
  "safelog",
  "serde",
@@ -12917,7 +12883,7 @@ dependencies = [
  "getrandom 0.2.17",
  "getrandom 0.3.4",
  "getrandom 0.4.4",
- "hex 0.4.3",
+ "hex",
  "rand 0.10.5",
  "rand_chacha 0.10.0",
  "rand_core 0.10.1",
@@ -13047,7 +13013,7 @@ dependencies = [
  "educe",
  "enumset",
  "extend",
- "hex 0.4.3",
+ "hex",
  "hostname-validator",
  "humantime",
  "ipnet",
@@ -13226,7 +13192,7 @@ dependencies = [
  "dyn-clone",
  "educe",
  "futures",
- "hex 0.4.3",
+ "hex",
  "libc",
  "native-tls",
  "paste",
@@ -13660,6 +13626,12 @@ dependencies = [
  "crypto-common 0.2.2",
  "ctutils",
 ]
+
+[[package]]
+name = "untrusted"
+version = "0.7.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a156c684c91ea7d62626509bce3cb4e1d9ed5c4d978f7b4352658f96a4c26b4a"
 
 [[package]]
 name = "untrusted"
@@ -15485,7 +15457,7 @@ dependencies = [
  "event-listener",
  "futures-core",
  "futures-lite",
- "hex 0.4.3",
+ "hex",
  "libc",
  "ordered-stream",
  "rustix 1.1.6",
