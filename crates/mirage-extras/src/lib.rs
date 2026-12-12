@@ -10,6 +10,7 @@ pub mod dark_mode;
 pub mod error;
 pub mod memory_governor;
 pub mod reader;
+pub mod scratchpad;
 pub mod userscript;
 pub mod vault;
 pub mod vim_mode;
