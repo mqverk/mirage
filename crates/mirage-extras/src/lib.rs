@@ -1,5 +1,15 @@
-//! Hibernation, encrypted vault, userscripts, AI sidebar, reader mode, vim mode.
+//! Power-user subsystems for Mirage: RAM governor/hibernation, encrypted
+//! vault, userscripts, forced dark mode, reader mode, vim key engine,
+//! per-workspace scratchpads and the BYOK AI sidebar backend.
 //!
-//! Owned by Agent 5 (`agent-power`). Implements [`mirage_core::Vault`].
+//! Everything here is pure Rust with no browser-engine dependency; the crate
+//! implements [`mirage_core::Vault`] and consumes the shared contracts from
+//! `mirage-core`.
 
-// Implementation lands in the agent-power branch.
+pub mod error;
+pub mod memory_governor;
+
+pub use self::error::{ExtrasError, ExtrasResult};
+pub use self::memory_governor::{
+    EvictionPlan, MemoryGovernor, SuspendRecord, TabLifecycle, TabRecord,
+};
