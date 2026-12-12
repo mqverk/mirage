@@ -15,12 +15,11 @@ rand = { workspace = true }
 base64 = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-rusqlite = { workspace = true }
-pulldown-cmark = "0.13"
-scraper = "0.24"
-reqwest = { workspace = true }
-tokio = { workspace = true }
+thiserror = { workspace = true }
 tracing = { workspace = true }
-parking_lot = { workspace = true }
 url = { workspace = true }
-directories = { workspace = true }
+regex = { workspace = true }
+scraper = "0.24"
+ego-tree = "0.10"
+pulldown-cmark = "0.13"
+reqwest = { workspace = true, features = ["blocking"] }
