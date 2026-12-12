@@ -646,18 +646,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "async-native-tls"
-version = "0.6.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "37dd6b179962fe4048a6f81d4c0d7ed419a21fdf49204b4c6b04971693358e79"
-dependencies = [
- "futures-util",
- "native-tls",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
 name = "async-net"
 version = "2.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3548,6 +3536,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "futures-rustls"
+version = "0.26.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8f2f12607f92c69b12ed746fabf9ca4f5c482cba46679c1a75b874ed7c26adb"
+dependencies = [
+ "futures-io",
+ "rustls",
+ "rustls-pki-types",
+]
+
+[[package]]
 name = "futures-sink"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4041,19 +4040,27 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea9b43710d47761c90da994eeec7e1bee50095f2b4bcdfd42acd67ca5f814e47"
 dependencies = [
  "async-trait",
+ "bytes",
  "cfg-if",
  "data-encoding",
+ "form_urlencoded",
  "futures-channel",
  "futures-io",
  "futures-util",
+ "h2",
  "hickory-proto",
+ "http",
  "idna",
  "ipnet",
  "jni",
+ "pin-project-lite",
+ "quinn",
  "rand 0.10.5",
+ "rustls",
  "thiserror 2.0.21",
  "tinyvec",
  "tokio",
+ "tokio-rustls",
  "tracing",
  "url",
 ]
@@ -4095,12 +4102,15 @@ dependencies = [
  "ndk-context",
  "once_cell",
  "parking_lot 0.12.5",
+ "quinn",
  "rand 0.10.5",
  "resolv-conf",
+ "rustls",
  "smallvec",
  "system-configuration",
  "thiserror 2.0.21",
  "tokio",
+ "tokio-rustls",
  "tracing",
 ]
 
@@ -4287,7 +4297,7 @@ dependencies = [
  "libc",
  "percent-encoding",
  "pin-project-lite",
- "socket2 0.6.7",
+ "socket2",
  "sync_wrapper",
  "tokio",
  "tower-service",
@@ -4950,7 +4960,7 @@ version = "0.3.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7abb1e07b0e8d30f90c5555a8201d19176373d6a6bad988f7a44bbe89d3877b8"
 dependencies = [
- "socket2 0.6.7",
+ "socket2",
  "widestring",
  "windows-link 0.101.0",
  "windows-registry",
@@ -5414,7 +5424,7 @@ dependencies = [
  "serde_urlencoded",
  "serde_with",
  "size_format",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-socks",
@@ -5538,7 +5548,7 @@ dependencies = [
  "futures",
  "libc",
  "network-interface",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -5640,7 +5650,7 @@ dependencies = [
  "reqwest 0.13.5",
  "serde",
  "serde_derive",
- "socket2 0.6.7",
+ "socket2",
  "tokio",
  "tracing",
  "url",
@@ -5662,7 +5672,7 @@ dependencies = [
  "rand 0.9.5",
  "ringbuf",
  "rustc-hash 2.1.4",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
@@ -6069,15 +6079,16 @@ name = "mirage-net"
 version = "0.1.0"
 dependencies = [
  "arti-client",
+ "base64 0.22.1",
  "boringtun",
+ "futures",
  "hickory-resolver",
+ "libc",
  "mirage-core",
  "parking_lot 0.12.5",
  "rand 0.8.8",
- "reqwest 0.12.28",
  "serde",
  "serde_json",
- "socket2 0.5.10",
  "tokio",
  "tor-rtcompat",
  "tracing",
@@ -6478,23 +6489,6 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap 2.15.0",
  "rustc-hash 1.1.0",
-]
-
-[[package]]
-name = "native-tls"
-version = "0.2.18"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "465500e14ea162429d264d44189adc38b199b62b1c21eea9f69e4b73cb03bbf2"
-dependencies = [
- "libc",
- "log",
- "openssl",
- "openssl-probe",
- "openssl-sys",
- "schannel",
- "security-framework",
- "security-framework-sys",
- "tempfile",
 ]
 
 [[package]]
@@ -8147,7 +8141,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash 2.1.4",
  "rustls",
- "socket2 0.6.7",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -8186,7 +8180,7 @@ dependencies = [
  "cfg_aliases",
  "libc",
  "once_cell",
- "socket2 0.6.7",
+ "socket2",
  "tracing",
  "windows-sys 0.61.2",
 ]
@@ -11255,16 +11249,6 @@ dependencies = [
 
 [[package]]
 name = "socket2"
-version = "0.5.10"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e22376abed350d73dd1cd119b57ffccad95b4e585a7cda43e286245ce23c0678"
-dependencies = [
- "libc",
- "windows-sys 0.52.0",
-]
-
-[[package]]
-name = "socket2"
 version = "0.6.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6c82ecb6d3ec0fdcb95f7888314ae961077031c05fb6977ed0f27dab5433f17b"
@@ -12120,7 +12104,7 @@ dependencies = [
  "mio",
  "pin-project-lite",
  "signal-hook-registry",
- "socket2 0.6.7",
+ "socket2",
  "tokio-macros",
  "windows-sys 0.61.2",
 ]
@@ -13215,7 +13199,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ecbaf82921338764c80b302abf5a75671400cc26d1daf3ee91826c653d5b9fc"
 dependencies = [
  "amplify",
- "async-native-tls",
  "async-trait",
  "async_executors",
  "asynchronous-codec",
@@ -13226,12 +13209,15 @@ dependencies = [
  "dyn-clone",
  "educe",
  "futures",
+ "futures-rustls",
  "hex 0.4.3",
  "libc",
- "native-tls",
  "paste",
  "pin-project",
- "socket2 0.6.7",
+ "rustls",
+ "rustls-pki-types",
+ "rustls-webpki",
+ "socket2",
  "thiserror 2.0.21",
  "tokio",
  "tokio-util",
