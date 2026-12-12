@@ -6,6 +6,7 @@
 //! implements [`mirage_core::Vault`] and consumes the shared contracts from
 //! `mirage-core`.
 
+pub mod dark_mode;
 pub mod error;
 pub mod memory_governor;
 pub mod userscript;

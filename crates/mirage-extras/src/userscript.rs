@@ -202,7 +202,6 @@ pub fn parse_script(id: &str, source: &str) -> ExtrasResult<ParsedScript> {
             continue;
         }
         if line == "// ==/UserScript==" {
-            in_block = false;
             break;
         }
         if !in_block {
