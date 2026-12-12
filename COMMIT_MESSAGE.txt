@@ -1,0 +1,7 @@
+git add -A
+git commit -m "chore: scaffold architecture docs and workspace"
+git commit -m "build(linux): add idempotent install.sh script"
+git commit -m "build(windows): scaffold nsis installer"
+git commit -m "build(ci): add release and ci workflows"
+git commit -m "build(android): scaffold gradle project and jni bridge"
+Co-Authored-By: Claude Code <noreply@anthropic.com>
