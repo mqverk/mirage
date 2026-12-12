@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Mirage</string>
+    <string name="url_hint">Search or enter address</string>
+    <string name="native_missing">The Mirage engine library (libmirage_android_bridge.so) is not present in this build. Rebuild with cargo-ndk for your ABI.</string>
+    <string name="tor_off">Tor off</string>
+    <string name="tor_bootstrapping">Tor bootstrapping</string>
+    <string name="tor_on">Tor on</string>
+    <string name="blocked_count">%1$d blocked</string>
+</resources>

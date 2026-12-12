@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A glass droplet: the Mirage mark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#8AB4F8"
+        android:fillAlpha="0.92"
+        android:pathData="M54,26 C54,26 38,46 38,58 a16,16 0 0 0 32,0 C70,46 54,26 54,26 Z" />
+    <path
+        android:fillColor="#C08AF8"
+        android:fillAlpha="0.55"
+        android:pathData="M54,40 C54,40 46,52 46,58 a8,8 0 0 0 16,0 C62,52 54,40 54,40 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="1.5"
+        android:fillColor="#00000000"
+        android:pathData="M54,26 C54,26 38,46 38,58 a16,16 0 0 0 32,0 C70,46 54,26 54,26 Z" />
+</vector>

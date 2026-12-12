@@ -16,4 +16,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "Mirage"
 include(":app")
-include(":rust-bridge")
