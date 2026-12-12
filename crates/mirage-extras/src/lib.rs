@@ -8,8 +8,10 @@
 
 pub mod error;
 pub mod memory_governor;
+pub mod vault;
 
 pub use self::error::{ExtrasError, ExtrasResult};
 pub use self::memory_governor::{
     EvictionPlan, MemoryGovernor, SuspendRecord, TabLifecycle, TabRecord,
 };
+pub use self::vault::ExtrasVault;
