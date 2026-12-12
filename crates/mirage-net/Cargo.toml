@@ -1,0 +1,24 @@
+[package]
+name = "mirage-net"
+description = "Embedded Tor, WireGuard/OpenVPN, encrypted DNS, rotation and DPI bypass"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mirage-core = { workspace = true }
+arti-client = "0.49"
+tor-rtcompat = "0.49"
+boringtun = "0.7"
+hickory-resolver = "0.26"
+tokio = { workspace = true }
+reqwest = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rand = { workspace = true }
+socket2 = "0.5"
+url = { workspace = true }

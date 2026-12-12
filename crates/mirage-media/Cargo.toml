@@ -1,0 +1,20 @@
+[package]
+name = "mirage-media"
+description = "Stream sniffer, yt-dlp engine, FFmpeg post-processor, asset ripper"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mirage-core = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+url = { workspace = true }
+scraper = "0.24"
+which = "7"
+tracing = { workspace = true }
+parking_lot = { workspace = true }

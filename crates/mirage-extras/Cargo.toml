@@ -1,0 +1,26 @@
+[package]
+name = "mirage-extras"
+description = "Hibernation, encrypted vault, userscripts, AI sidebar, reader, vim mode"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mirage-core = { workspace = true }
+argon2 = "0.5"
+chacha20poly1305 = "0.10"
+rand = { workspace = true }
+base64 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+rusqlite = { workspace = true }
+pulldown-cmark = "0.13"
+scraper = "0.24"
+reqwest = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+url = { workspace = true }
+directories = { workspace = true }

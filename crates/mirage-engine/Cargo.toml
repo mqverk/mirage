@@ -1,0 +1,23 @@
+[package]
+name = "mirage-engine"
+description = "Servo 0.9 embedding and WebRender compositing for Mirage"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mirage-core = { workspace = true }
+servo = "0.9.0"
+winit = "0.30"
+wgpu = "31"
+egui = "0.38"
+tokio = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+url = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+crossbeam-channel = "0.5"
+raw-window-handle = "0.6"

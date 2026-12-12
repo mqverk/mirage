@@ -1,0 +1,27 @@
+/target
+**/target
+*.rs.bk
+*.pdb
+.env
+.env.*
+!.env.example
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Android
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+mobile/android/.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Packaging output
+packaging/windows/*.exe
+packaging/windows/*.o
+dist/
