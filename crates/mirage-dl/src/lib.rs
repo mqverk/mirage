@@ -1,151 +1,85 @@
-use mirage_core::{
-    DlError, DownloadId, DownloadManager, DownloadProgress, DownloadSpec, DownloadStatus,
-    TorrentEngine, TorrentId, TorrentProgress, TorrentSpec,
+//! `mirage-dl` — the segmented HTTP downloader and BitTorrent engine.
+//!
+//! * [`planner`] splits a known-length file into contiguous ranges and lets a
+//!   finished stream steal work from the slowest one.
+//! * [`db`] persists download rows and per-chunk progress in SQLite so a
+//!   download survives a restart.
+//! * [`limiter`] is a shared token bucket, one per download, so N streams
+//!   cannot exceed the configured aggregate rate.
+//! * [`http_downloader`] is the engine: probe, resume, N range streams,
+//!   SHA-256 verification, progress on a broadcast channel.
+//! * [`worker`] is the queue and the [`mirage_core::DownloadManager`] impl.
+//! * [`torrent`] is the librqbit 9.1 engine and the
+//!   [`mirage_core::TorrentEngine`] impl.
+//! * [`DownloadService`] wires both halves together for the browser.
+
+pub mod db;
+pub mod http_downloader;
+pub mod limiter;
+pub mod planner;
+pub mod torrent;
+pub mod worker;
+
+pub use db::{DownloadDb, DownloadRecord};
+pub use http_downloader::{
+    sha256_of_bytes, sha256_of_file_blocking, verify_sha256_bytes, HttpDownloader, RemoteInfo,
+    StopSignal,
 };
-pub use crate::db::DownloadDb;
-pub use crate::limiter::RateLimiter;
-pub use crate::planner::ChunkPlanner;
+pub use limiter::RateLimiter;
+pub use planner::{Chunk, ChunkPlanner, Steal, MAX_STREAMS, MIN_CHUNK_BYTES, MIN_STREAMS};
+pub use torrent::TorrentEngineImpl;
+pub use worker::{DownloadQueue, DEFAULT_MAX_CONCURRENT};
 
-use parking_lot::RwLock;
-use std::collections::HashMap;
+use mirage_core::DlError;
+use std::path::Path;
 use std::sync::Arc;
-use tokio::sync::broadcast;
 
-pub struct DownloadManagerImpl {
-    downloads: Arc<RwLock<HashMap<DownloadId, DownloadProgress>>>,
-    tx: broadcast::Sender<DownloadProgress>,
+/// Both download halves, sharing one data directory.
+pub struct DownloadService {
+    downloads: Arc<DownloadQueue>,
+    torrents: Arc<TorrentEngineImpl>,
 }
 
-impl DownloadManagerImpl {
-    pub fn new() -> Self {
-        let (tx, _) = broadcast::channel(100);
-        Self {
-            downloads: Arc::new(RwLock::new(HashMap::new())),
-            tx,
+impl DownloadService {
+    /// Open (or create) the download state under `data_dir`.
+    ///
+    /// Interrupted HTTP downloads come back as `Paused`, ready to resume.
+    /// Must be called inside a Tokio runtime.
+    pub async fn new(data_dir: impl AsRef<Path>) -> Result<Self, DlError> {
+        let dir = data_dir.as_ref();
+        std::fs::create_dir_all(dir)?;
+        let downloads = Arc::new(DownloadQueue::new(&dir.join("downloads.db"))?);
+        let restored = downloads.restore_interrupted()?;
+        if restored > 0 {
+            tracing::info!(restored, "restored interrupted downloads");
         }
-    }
-}
-
-impl DownloadManager for DownloadManagerImpl {
-    fn enqueue(&self, spec: DownloadSpec) -> Result<DownloadId, DlError> {
-        let id = DownloadId::new(rand::random::<u64>());
-        let progress = DownloadProgress {
-            id,
-            url: spec.url.clone(),
-            file_name: spec.dest.file_name().unwrap().to_string_lossy().to_string(),
-            status: DownloadStatus::Queued,
-            total_bytes: None,
-            downloaded_bytes: 0,
-            speed_bps: 0,
-            eta_secs: None,
-            streams: Vec::new(),
-            error: None,
-        };
-        self.downloads.write().insert(id, progress.clone());
-        let _ = self.tx.send(progress);
-        Ok(id)
+        let torrents = Arc::new(TorrentEngineImpl::new(dir.join("torrents")).await?);
+        Ok(Self { downloads, torrents })
     }
 
-    fn pause(&self, id: DownloadId) -> Result<(), DlError> {
-        if let Some(p) = self.downloads.write().get_mut(&id) {
-            p.status = DownloadStatus::Paused;
-            let _ = self.tx.send(p.clone());
-        }
-        Ok(())
+    #[must_use]
+    pub fn downloads(&self) -> Arc<DownloadQueue> {
+        Arc::clone(&self.downloads)
     }
 
-    fn resume(&self, id: DownloadId) -> Result<(), DlError> {
-        if let Some(p) = self.downloads.write().get_mut(&id) {
-            p.status = DownloadStatus::Running;
-            let _ = self.tx.send(p.clone());
-        }
-        Ok(())
-    }
-
-    fn cancel(&self, id: DownloadId) -> Result<(), DlError> {
-        if let Some(p) = self.downloads.write().get_mut(&id) {
-            p.status = DownloadStatus::Cancelled;
-            let _ = self.tx.send(p.clone());
-        }
-        Ok(())
-    }
-
-    fn progress(&self, id: DownloadId) -> Option<DownloadProgress> {
-        self.downloads.read().get(&id).cloned()
-    }
-
-    fn list(&self) -> Vec<DownloadProgress> {
-        self.downloads.read().values().cloned().collect()
-    }
-
-    fn subscribe(&self) -> broadcast::Receiver<DownloadProgress> {
-        self.tx.subscribe()
-    }
-
-    fn set_speed_limit(&self, _bps: Option<u64>) {}
-}
-
-pub struct TorrentEngineImpl {
-    torrents: Arc<RwLock<HashMap<TorrentId, TorrentProgress>>>,
-    tx: broadcast::Sender<TorrentProgress>,
-}
-
-impl TorrentEngineImpl {
-    pub fn new() -> Self {
-        let (tx, _) = broadcast::channel(100);
-        Self {
-            torrents: Arc::new(RwLock::new(HashMap::new())),
-            tx,
-        }
+    #[must_use]
+    pub fn torrents(&self) -> Arc<TorrentEngineImpl> {
+        Arc::clone(&self.torrents)
     }
 }
 
-impl TorrentEngine for TorrentEngineImpl {
-    fn add(&self, spec: TorrentSpec) -> Result<TorrentId, DlError> {
-        let id = TorrentId::new(rand::random::<u64>());
-        let progress = TorrentProgress {
-            id,
-            name: spec.source.clone(),
-            status: DownloadStatus::Running,
-            total_bytes: 1000,
-            downloaded_bytes: 100,
-            uploaded_bytes: 0,
-            peers: 5,
-            seeds: 2,
-            speed_bps: 1024,
-            files: vec![(spec.source, 1000, 100)],
-        };
-        self.torrents.write().insert(id, progress.clone());
-        let _ = self.tx.send(progress);
-        Ok(id)
-    }
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    fn pause(&self, id: TorrentId) -> Result<(), DlError> {
-        if let Some(p) = self.torrents.write().get_mut(&id) {
-            p.status = DownloadStatus::Paused;
-            let _ = self.tx.send(p.clone());
-        }
-        Ok(())
-    }
-
-    fn resume(&self, id: TorrentId) -> Result<(), DlError> {
-        if let Some(p) = self.torrents.write().get_mut(&id) {
-            p.status = DownloadStatus::Running;
-            let _ = self.tx.send(p.clone());
-        }
-        Ok(())
-    }
-
-    fn remove(&self, id: TorrentId, _delete_files: bool) -> Result<(), DlError> {
-        self.torrents.write().remove(&id);
-        Ok(())
-    }
-
-    fn list(&self) -> Vec<TorrentProgress> {
-        self.torrents.read().values().cloned().collect()
-    }
-
-    fn subscribe(&self) -> broadcast::Receiver<TorrentProgress> {
-        self.tx.subscribe()
+    #[test]
+    fn public_surface_is_reexported() {
+        // Compile-time check that the facade exposes the documented types.
+        let _ = MIN_STREAMS;
+        let _ = MAX_STREAMS;
+        let _ = MIN_CHUNK_BYTES;
+        let _ = DEFAULT_MAX_CONCURRENT;
+        let _: fn(&[u8]) -> String = sha256_of_bytes;
+        let _: fn(&[u8], &str) -> Result<(), DlError> = verify_sha256_bytes;
     }
 }
