@@ -12,6 +12,7 @@ pub mod memory_governor;
 pub mod reader;
 pub mod userscript;
 pub mod vault;
+pub mod vim_mode;
 
 pub use self::error::{ExtrasError, ExtrasResult};
 pub use self::memory_governor::{
