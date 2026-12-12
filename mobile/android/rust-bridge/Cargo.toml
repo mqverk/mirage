@@ -1,0 +1,17 @@
+[package]
+name = "mirage-android-bridge"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "mirage_android_bridge"
+crate-type = ["cdylib"]
+
+[dependencies]
+mirage-core = { path = "../../../crates/mirage-core" }
+mirage-engine = { path = "../../../crates/mirage-engine" }
+jni = { version = "0.23", features = ["invocation"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.38", features = ["full"] }
+url = "2.5"

@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-linux:
+    name: Build Linux
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev libxkbcommon-dev
+      - name: Build
+        run: cargo build --release -p mirage
+      - name: Package
+        run: |
+          cd target/release
+          tar -czf ../../mirage-x86_64-unknown-linux-gnu.tar.gz mirage
+          cd ../..
+          sha256sum mirage-x86_64-unknown-linux-gnu.tar.gz > mirage-x86_64-unknown-linux-gnu.tar.gz.sha256
+      - uses: softprops/action-gh-release@v1
+        with:
+          files: |
+            mirage-x86_64-unknown-linux-gnu.tar.gz
+            mirage-x86_64-unknown-linux-gnu.tar.gz.sha256
+
+  build-windows:
+    name: Build Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release -p mirage
+      - name: Create Installer
+        run: |
+          copy target\release\mirage.exe packaging\windows\
+          makensis packaging\windows\mirage.nsi
+      - uses: softprops/action-gh-release@v1
+        with:
+          files: packaging/windows/Mirage-Setup-x64.exe
+
+  build-android:
+    name: Build Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v2
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android, x86_64-linux-android
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk
+      - name: Build Android
+        run: |
+          cd mobile/android
+          ./gradlew assembleRelease
+      - uses: softprops/action-gh-release@v1
+        with:
+          files: mobile/android/app/build/outputs/apk/release/app-release.apk
