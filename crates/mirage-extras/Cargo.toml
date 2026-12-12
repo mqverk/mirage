@@ -20,6 +20,7 @@ tracing = { workspace = true }
 url = { workspace = true }
 regex = { workspace = true }
 scraper = "0.24"
+ego-tree = "0.10"
 pulldown-cmark = "0.13"
 rusqlite = { workspace = true }
 reqwest = { workspace = true, features = ["blocking"] }
