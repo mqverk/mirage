@@ -15,7 +15,7 @@ tokio-util = { workspace = true }
 rusqlite = { workspace = true }
 sha2 = { workspace = true }
 hex = { workspace = true }
-librqbit = "9.1"
+# librqbit = { version = "9.1", default-features = false }
 futures = { workspace = true }
 bytes = { workspace = true }
 uuid = { workspace = true }
