@@ -54,6 +54,12 @@ directories = "5"
 rusqlite = { version = "0.38", features = ["bundled"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip", "brotli", "socks", "json"] }
 
+[patch.crates-io]
+# webrender 0.70.1 (pulled in by servo 0.9) uses a non-structural const in a
+# match pattern, which rustc >= 1.95 rejects as a hard error. The vendored copy
+# is identical except for that one arm in src/quad.rs.
+webrender = { path = "vendor/webrender" }
+
 [profile.release]
 opt-level = 3
 lto = "thin"
