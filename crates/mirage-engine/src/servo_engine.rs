@@ -37,15 +37,18 @@ use tokio::sync::broadcast;
 use url::Url;
 
 use mirage_core::{
-    BlockReason, BrowserEngine, ConsoleLevel, ContainerId, EngineError, EngineEvent, MediaCandidate,
-    MediaKind, RequestFilter, RequestMeta, ResourceType, TabId, TabRequest, TabState, Viewport,
+    BlockReason, BrowserEngine, ConsoleLevel, ContainerId, EngineError, EngineEvent, FilterDecision,
+    MediaCandidate, RequestFilter, RequestMeta, ResourceType, TabId, TabRequest, TabState,
+    Viewport,
 };
 
+use content_security_policy::Destination;
 use servo::{
-    ConsoleLogLevel, DeviceIntPoint, DeviceIntRect, DeviceIntSize, EmbedderControl,
+    ConsoleLogLevel, DeviceIntPoint, DeviceIntRect, DeviceIntSize,
     EventLoopWaker, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
     SoftwareRenderingContext, WebResourceLoad, WebView, WebViewBuilder, WebViewDelegate,
 };
+use servo::WebResourceResponse;
 
 /// One rendered page frame, RGBA8, top-left origin.
 #[derive(Clone, PartialEq, Eq)]
@@ -106,8 +109,8 @@ struct Shared {
     media_elements: Mutex<HashMap<TabId, HashMap<u64, MediaElement>>>,
     /// Next media element ID.
     next_media_id: AtomicU64,
-    /// Views for navigation rewrite (TabDelegate needs access)
-    views: Mutex<HashMap<TabId, TabView>>,
+    /// Monotonic request id shared by the engine and every tab delegate.
+    next_request: AtomicU64,
 }
 
 impl Shared {
@@ -128,7 +131,9 @@ impl Shared {
     }
 
     fn remove_media_element(&self, tab: TabId, id: u64) {
-        self.media_elements.lock().entry(tab).and_modify(|m| m.remove(&id));
+        self.media_elements.lock().entry(tab).and_modify(|m| {
+            m.remove(&id);
+        });
     }
 
     fn sample_ambient_color(&self, tab: TabId, frame: &Frame) {
@@ -172,7 +177,6 @@ pub struct ServoEngine {
     shared: Arc<Shared>,
     filter: Arc<dyn RequestFilter>,
     next_tab: AtomicU64,
-    next_request: AtomicU64,
 }
 
 impl std::fmt::Debug for ServoEngine {
@@ -297,7 +301,7 @@ impl BrowserEngine for ServoEngine {
             .get(&tab)
             .map_or(ContainerId::new(0), |s| s.container);
         let meta = mirage_core::RequestMeta {
-            id: mirage_core::RequestId::new(self.next_request.fetch_add(1, Ordering::AcqRel)),
+            id: mirage_core::RequestId::new(self.shared.next_request.fetch_add(1, Ordering::AcqRel)),
             url: url.clone(),
             host: url.host_str().unwrap_or_default().to_string(),
             method: "GET".to_string(),
@@ -435,6 +439,7 @@ pub struct ServoHost {
     servo: Servo,
     mode: HostMode,
     rx: Receiver<EngineCommand>,
+    tx: Sender<EngineCommand>,
     shared: Arc<Shared>,
     filter: Arc<dyn RequestFilter>,
     views: HashMap<TabId, TabView>,
@@ -477,7 +482,7 @@ impl ServoHost {
             closed: AtomicBool::new(false),
             media_elements: Mutex::new(HashMap::new()),
             next_media_id: AtomicU64::new(1),
-            views: Mutex::new(HashMap::new()),
+            next_request: AtomicU64::new(1),
         });
 
         let mut builder = ServoBuilder::default();
@@ -487,16 +492,16 @@ impl ServoHost {
         let servo = builder.build();
 
         let engine = ServoEngine {
-            tx,
+            tx: tx.clone(),
             shared: shared.clone(),
             filter: filter.clone(),
             next_tab: AtomicU64::new(1),
-            next_request: AtomicU64::new(1),
         };
         let host = ServoHost {
             servo,
             mode,
             rx,
+            tx,
             shared,
             filter,
             views: HashMap::new(),
@@ -560,7 +565,6 @@ impl ServoHost {
             EngineCommand::CreateTab { id, request } => self.create_tab(id, request),
             EngineCommand::CloseTab(tab) => {
                 self.views.remove(&tab);
-                self.shared.views.lock().remove(&tab);
                 self.visible.remove(&tab);
                 if self.active == Some(tab) {
                     self.active = None;
@@ -674,6 +678,7 @@ impl ServoHost {
             tab: id,
             shared: self.shared.clone(),
             filter: self.filter.clone(),
+            tx: self.tx.clone(),
         });
 
         let mut builder = WebViewBuilder::new(&self.servo, context.clone())
@@ -690,8 +695,7 @@ impl ServoHost {
             context,
             viewport,
         };
-        self.views.insert(id, tab_view.clone());
-        self.shared.views.lock().insert(id, tab_view);
+        self.views.insert(id, tab_view);
         self.visible.insert(id);
         self.active = Some(id);
         self.shared.with_tab(id, |s| s.loading = true);
@@ -904,6 +908,9 @@ struct TabDelegate {
     tab: TabId,
     shared: Arc<Shared>,
     filter: Arc<dyn RequestFilter>,
+    /// Command channel back into the host, used to re-issue a rewritten
+    /// main-frame navigation.
+    tx: Sender<EngineCommand>,
 }
 
 impl TabDelegate {
@@ -930,6 +937,27 @@ impl TabDelegate {
             initiator: None,
         };
         self.filter.decide(&meta)
+    }
+
+    /// Build the [`RequestMeta`] recorded for a request this tab made.
+    fn meta_for(&self, url: &Url, resource_type: ResourceType) -> RequestMeta {
+        let container = self
+            .shared
+            .tabs
+            .lock()
+            .get(&self.tab)
+            .map_or(ContainerId::new(0), |s| s.container);
+        RequestMeta {
+            id: mirage_core::RequestId::new(self.shared.next_request.fetch_add(1, Ordering::AcqRel)),
+            url: url.clone(),
+            host: url.host_str().unwrap_or_default().to_string(),
+            method: "GET".to_string(),
+            resource_type,
+            is_third_party: false,
+            container,
+            tab: self.tab,
+            initiator: None,
+        }
     }
 }
 
@@ -1047,7 +1075,7 @@ impl WebViewDelegate for TabDelegate {
     }
 
     fn request_navigation(&self, _webview: WebView, request: NavigationRequest) {
-        let url = request.url().clone();
+        let url = request.url.clone();
         match self.check_request(&url, ResourceType::Document) {
             FilterDecision::Allow => request.allow(),
             FilterDecision::Block(reason) => {
@@ -1056,110 +1084,92 @@ impl WebViewDelegate for TabDelegate {
                 });
                 self.shared.emit(EngineEvent::RequestBlocked {
                     tab: self.tab,
-                    request: RequestMeta {
-                        id: mirage_core::RequestId::new(
-                            self.shared.next_request.fetch_add(1, Ordering::AcqRel),
-                        ),
-                        url: url.clone(),
-                        host: url.host_str().unwrap_or_default().to_string(),
-                        method: "GET".to_string(),
-                        resource_type: ResourceType::Document,
-                        is_third_party: false,
-                        container: self
-                            .shared
-                            .tabs
-                            .lock()
-                            .get(&self.tab)
-                            .map_or(ContainerId::new(0), |s| s.container),
-                        tab: self.tab,
-                        initiator: None,
-                    },
+                    request: self.meta_for(&url, ResourceType::Document),
                     reason,
                 });
                 request.deny();
             }
             FilterDecision::Rewrite(rewritten) => {
-                // Note: NavigationRequest doesn't support rewrite in Servo 0.9.0
-                // We'll allow the rewritten URL by loading it separately
+                // Servo 0.9.0's `NavigationRequest` can only be allowed or
+                // denied, so the rewrite is applied by denying this request and
+                // asking the host to load the rewritten URL instead.
                 request.deny();
-                // Queue a navigation to the rewritten URL
                 self.shared.emit(EngineEvent::RequestBlocked {
                     tab: self.tab,
-                    request: RequestMeta {
-                        id: mirage_core::RequestId::new(
-                            self.shared.next_request.fetch_add(1, Ordering::AcqRel),
-                        ),
-                        url: url.clone(),
-                        host: url.host_str().unwrap_or_default().to_string(),
-                        method: "GET".to_string(),
-                        resource_type: ResourceType::Document,
-                        is_third_party: false,
-                        container: self
-                            .shared
-                            .tabs
-                            .lock()
-                            .get(&self.tab)
-                            .map_or(ContainerId::new(0), |s| s.container),
-                        tab: self.tab,
-                        initiator: None,
-                    },
-                    reason: BlockReason::Other("Rewritten by filter".to_string()),
+                    request: self.meta_for(&url, ResourceType::Document),
+                    reason: BlockReason::UrlHygiene,
                 });
-                // Use a small JS redirect to navigate to rewritten URL
-                if let Some(view) = self.shared.views.lock().get(&self.tab) {
-                    view.webview.load(rewritten);
-                }
+                let _ = self.tx.send(EngineCommand::Navigate {
+                    tab: self.tab,
+                    url: rewritten,
+                });
             }
         }
     }
 
     fn load_web_resource(&self, _webview: WebView, load: WebResourceLoad) {
-        let url = load.url().clone();
-        let resource_type = match load.resource_type() {
-            servo::WebResourceType::Document => ResourceType::Document,
-            servo::WebResourceType::Stylesheet => ResourceType::Stylesheet,
-            servo::WebResourceType::Script => ResourceType::Script,
-            servo::WebResourceType::Image => ResourceType::Image,
-            servo::WebResourceType::Font => ResourceType::Font,
-            servo::WebResourceType::Media => ResourceType::Media,
-            servo::WebResourceType::Other => ResourceType::Other,
-        };
+        let request = load.request();
+        let url = request.url.as_url().clone();
+        let resource_type = resource_type_for(request.destination, request.is_for_main_frame);
         match self.check_request(&url, resource_type) {
-            FilterDecision::Allow => {
-                load.continue_load();
-            }
+            // Dropping the `WebResourceLoad` without intercepting it tells
+            // Servo to continue the load unchanged.
+            FilterDecision::Allow => {}
             FilterDecision::Block(reason) => {
                 self.shared.with_tab(self.tab, |s| {
                     s.blocked_requests = s.blocked_requests.saturating_add(1);
                 });
                 self.shared.emit(EngineEvent::RequestBlocked {
                     tab: self.tab,
-                    request: RequestMeta {
-                        id: mirage_core::RequestId::new(
-                            self.shared.next_request.fetch_add(1, Ordering::AcqRel),
-                        ),
-                        url: url.clone(),
-                        host: url.host_str().unwrap_or_default().to_string(),
-                        method: "GET".to_string(),
-                        resource_type,
-                        is_third_party: false,
-                        container: self
-                            .shared
-                            .tabs
-                            .lock()
-                            .get(&self.tab)
-                            .map_or(ContainerId::new(0), |s| s.container),
-                        tab: self.tab,
-                        initiator: None,
-                    },
+                    request: self.meta_for(&url, resource_type),
                     reason,
                 });
-                load.cancel();
+                // The only way to abort a load in Servo 0.9.0 is to intercept
+                // it and then cancel the interception.
+                load.intercept(WebResourceResponse::new(url.clone())).cancel();
             }
             FilterDecision::Rewrite(rewritten) => {
-                load.intercept().continue_load_with_url(rewritten);
+                // Servo 0.9.0 exposes no way to re-issue a subresource request
+                // against a different URL, so the load proceeds unmodified and
+                // the embedder is told about it rather than silently dropping
+                // the rewrite.
+                self.shared.emit(EngineEvent::ConsoleMessage {
+                    tab: self.tab,
+                    level: ConsoleLevel::Warn,
+                    message: format!(
+                        "mirage: URL rewrite {url} -> {rewritten} not applied: \
+                         Servo 0.9.0 has no in-flight subresource redirect"
+                    ),
+                });
             }
         }
+    }
+}
+
+/// Map a Servo resource destination onto Mirage's coarser resource classes.
+fn resource_type_for(destination: Destination, is_for_main_frame: bool) -> ResourceType {
+    if is_for_main_frame {
+        return ResourceType::Document;
+    }
+    match destination {
+        Destination::Document | Destination::IFrame | Destination::Frame => ResourceType::Document,
+        Destination::Style => ResourceType::Stylesheet,
+        Destination::Script | Destination::ServiceWorker | Destination::SharedWorker
+        | Destination::Worker | Destination::AudioWorklet | Destination::PaintWorklet => {
+            ResourceType::Script
+        }
+        Destination::Image => ResourceType::Image,
+        Destination::Font => ResourceType::Font,
+        Destination::Audio | Destination::Video | Destination::Track => ResourceType::Media,
+        Destination::None
+        | Destination::Embed
+        | Destination::Json
+        | Destination::Manifest
+        | Destination::Object
+        | Destination::Report
+        | Destination::Text
+        | Destination::WebIdentity
+        | Destination::Xslt => ResourceType::Other,
     }
 }
 

@@ -5969,6 +5969,7 @@ name = "mirage-engine"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
+ "content-security-policy",
  "crossbeam-channel",
  "euclid",
  "futures",
@@ -5978,6 +5979,7 @@ dependencies = [
  "serde",
  "serde_json",
  "servo",
+ "servo-embedder-traits",
  "tokio",
  "tracing",
  "url",
