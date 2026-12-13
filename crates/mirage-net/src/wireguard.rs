@@ -389,7 +389,7 @@ impl TunDevice {
         if rc < 0 {
             return Err(io::Error::last_os_error());
         }
-        let fd = tokio::io::unix::AsyncFd::new(owned)?;
+        let fd = unsafe { tokio::io::unix::AsyncFd::register(owned) }?;
         Ok(Self {
             fd,
             name: name.to_string(),

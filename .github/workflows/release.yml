@@ -44,13 +44,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install NSIS
-        run: choco install nsis -y --no-progress
+        run: |
+          choco install nsis -y --no-progress
+          echo "C:\Program Files (x86)\NSIS" >> $env:GITHUB_PATH
       - name: Build
         run: cargo build --release -p mirage
       - name: Create Installer
         run: |
           copy target\release\mirage.exe packaging\windows\
-          makensis packaging\windows\mirage.nsi
+          & "C:\Program Files (x86)\NSIS\makensis.exe" packaging\windows\mirage.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: windows
