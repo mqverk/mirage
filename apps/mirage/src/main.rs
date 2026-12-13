@@ -76,6 +76,12 @@ fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, ArgError> {
 }
 
 fn main() -> ExitCode {
+    // Servo pulls in both `aws-lc-rs` and `ring` through its TLS stack, so
+    // rustls cannot pick a process-level CryptoProvider on its own and panics
+    // inside the resource manager on the first HTTPS fetch. Pick one here,
+    // before any engine thread starts.
+    let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
+
     let raw: Vec<String> = std::env::args().skip(1).collect();
 
     if raw.iter().any(|a| a == "-h" || a == "--help") {

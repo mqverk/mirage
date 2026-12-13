@@ -5887,6 +5887,7 @@ dependencies = [
  "mirage-privacy",
  "mirage-profiles",
  "mirage-ui",
+ "rustls",
  "tokio",
  "tracing",
  "tracing-subscriber",
