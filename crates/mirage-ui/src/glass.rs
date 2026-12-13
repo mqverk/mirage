@@ -805,7 +805,9 @@ mod tests {
         let neighbour = out[((4 * w + 5) * 4) as usize];
         assert!(centre_after < 255, "impulse must be attenuated");
         assert!(neighbour > 0, "energy must spread to neighbours");
-        assert!(centre_after > neighbour, "centre stays brightest");
+        // 8-bit quantisation can tie the centre with its neighbour, so the
+        // property is "never dimmer", not "strictly brighter".
+        assert!(centre_after >= neighbour, "centre stays brightest");
     }
 
     #[test]

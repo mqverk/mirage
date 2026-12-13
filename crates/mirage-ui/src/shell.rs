@@ -1755,7 +1755,7 @@ mod tests {
         let containers = vec![Container::new(
             ContainerId::new(1),
             "Personal",
-            mirage_core::ContainerKind::Personal,
+            mirage_core::ContainerKind::Custom,
             mirage_core::Rgba::DEFAULT,
         )];
         let data = ShellData::new(&tabs, Some(tab(1))).with_containers(&containers);
