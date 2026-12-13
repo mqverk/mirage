@@ -111,7 +111,9 @@ impl AiSidebar {
             VaultError::Locked => ExtrasError::Locked,
             other => ExtrasError::Ai(format!("vault lookup failed: {other}")),
         })?;
-        let key = item.map(|item| item.payload.trim().to_string()).unwrap_or_default();
+        let key = item
+            .map(|item| item.payload.trim().to_string())
+            .unwrap_or_default();
         if key.is_empty() {
             return Err(ExtrasError::NoApiKey);
         }
@@ -122,20 +124,18 @@ impl AiSidebar {
     pub fn build_request(&self, key: &str, prompt: &str) -> ExtrasResult<AiRequest> {
         let base = self.config.base_url.trim_end_matches('/');
         match self.config.provider {
-            AiProvider::OpenRouter | AiProvider::Groq | AiProvider::LocalOpenAi => {
-                Ok(AiRequest {
-                    url: format!("{base}/chat/completions"),
-                    headers: vec![
-                        ("content-type".into(), "application/json".into()),
-                        ("authorization".into(), format!("Bearer {key}")),
-                    ],
-                    body: json!({
-                        "model": self.config.model,
-                        "messages": [{ "role": "user", "content": prompt }],
-                        "temperature": 0.3,
-                    }),
-                })
-            }
+            AiProvider::OpenRouter | AiProvider::Groq | AiProvider::LocalOpenAi => Ok(AiRequest {
+                url: format!("{base}/chat/completions"),
+                headers: vec![
+                    ("content-type".into(), "application/json".into()),
+                    ("authorization".into(), format!("Bearer {key}")),
+                ],
+                body: json!({
+                    "model": self.config.model,
+                    "messages": [{ "role": "user", "content": prompt }],
+                    "temperature": 0.3,
+                }),
+            }),
             AiProvider::Gemini => Ok(AiRequest {
                 url: format!("{base}/models/{}:generateContent", self.config.model),
                 headers: vec![
@@ -282,20 +282,16 @@ mod tests {
 
         fn with_key(reference: &str, key: &str) -> Self {
             let vault = Self::new();
-            vault
-                .items
-                .lock()
-                .unwrap()
-                .insert(
-                    reference.to_string(),
-                    VaultItem {
-                        id: reference.to_string(),
-                        kind: VaultItemKind::Credential,
-                        title: "AI key".into(),
-                        payload: key.to_string(),
-                        updated_at_unix: 0,
-                    },
-                );
+            vault.items.lock().unwrap().insert(
+                reference.to_string(),
+                VaultItem {
+                    id: reference.to_string(),
+                    kind: VaultItemKind::Credential,
+                    title: "AI key".into(),
+                    payload: key.to_string(),
+                    updated_at_unix: 0,
+                },
+            );
             vault
         }
     }
@@ -452,8 +448,12 @@ mod tests {
             extract_completion(AiProvider::OpenRouter, &openai).unwrap(),
             "hello"
         );
-        let gemini = json!({"candidates": [{"content": {"parts": [{"text": "a"}, {"text": "b"}]}}]});
-        assert_eq!(extract_completion(AiProvider::Gemini, &gemini).unwrap(), "ab");
+        let gemini =
+            json!({"candidates": [{"content": {"parts": [{"text": "a"}, {"text": "b"}]}}]});
+        assert_eq!(
+            extract_completion(AiProvider::Gemini, &gemini).unwrap(),
+            "ab"
+        );
         assert!(extract_completion(AiProvider::Groq, &json!({})).is_err());
     }
 
@@ -480,7 +480,9 @@ mod tests {
         cfg.model = std::env::var("MIRAGE_AI_MODEL").unwrap_or_else(|_| "test".into());
         let sidebar = AiSidebar::new(cfg).unwrap();
         let vault = TestVault::with_key("ai/live", &key);
-        let completion = sidebar.complete(&vault, "Reply with the word pong.").unwrap();
+        let completion = sidebar
+            .complete(&vault, "Reply with the word pong.")
+            .unwrap();
         assert!(!completion.text.trim().is_empty());
     }
 }

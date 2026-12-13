@@ -195,8 +195,9 @@ impl KillSwitch {
         if which("iptables").is_some() {
             match run("iptables", &["-S", IPT_CHAIN]) {
                 Ok(out) => {
-                    return Ok(out.contains(&format!("--uid-owner {}", self.uid))
-                        && out.contains("DROP"));
+                    return Ok(
+                        out.contains(&format!("--uid-owner {}", self.uid)) && out.contains("DROP")
+                    );
                 }
                 Err(e) => {
                     let msg = e.to_string();
@@ -254,9 +255,12 @@ fn run_with_stdin(binary: &str, args: &[&str], input: &str) -> Result<(), NetErr
         .spawn()
         .map_err(|e| NetError::Io(std::io::Error::new(e.kind(), format!("{binary}: {e}"))))?;
     if let Some(mut stdin) = child.stdin.take() {
-        stdin
-            .write_all(input.as_bytes())
-            .map_err(|e| NetError::Io(std::io::Error::new(e.kind(), format!("{binary} stdin: {e}"))))?;
+        stdin.write_all(input.as_bytes()).map_err(|e| {
+            NetError::Io(std::io::Error::new(
+                e.kind(),
+                format!("{binary} stdin: {e}"),
+            ))
+        })?;
     }
     let output = child
         .wait_with_output()

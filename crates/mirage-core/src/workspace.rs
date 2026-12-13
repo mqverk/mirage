@@ -29,8 +29,10 @@ pub struct WorkspaceSnapshot {
 /// of SQLite; the Android layer uses the same implementation.
 pub trait SessionStore: Send + Sync {
     fn save_workspace(&self, snapshot: &WorkspaceSnapshot) -> Result<(), crate::ProfileError>;
-    fn load_workspace(&self, id: WorkspaceId)
-        -> Result<Option<WorkspaceSnapshot>, crate::ProfileError>;
+    fn load_workspace(
+        &self,
+        id: WorkspaceId,
+    ) -> Result<Option<WorkspaceSnapshot>, crate::ProfileError>;
     fn list_workspaces(&self) -> Result<Vec<WorkspaceSnapshot>, crate::ProfileError>;
     fn delete_workspace(&self, id: WorkspaceId) -> Result<(), crate::ProfileError>;
 }

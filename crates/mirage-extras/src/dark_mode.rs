@@ -219,7 +219,10 @@ mod tests {
 
     #[test]
     fn domain_normalization_handles_urls_and_www() {
-        assert_eq!(normalize_domain("https://WWW.Example.COM:443/a?b"), "example.com");
+        assert_eq!(
+            normalize_domain("https://WWW.Example.COM:443/a?b"),
+            "example.com"
+        );
         assert!(domain_matches("example.com", "example.com"));
         assert!(domain_matches("example.com", "a.example.com"));
         assert!(!domain_matches("example.com", "notexample.com"));

@@ -25,3 +25,6 @@ mobile/android/.cxx/
 packaging/windows/*.exe
 packaging/windows/*.o
 dist/
+
+# local build output
+/target-win/

@@ -1,5 +1,5 @@
-use mirage_media::MediaPipelineImpl;
 use mirage_core::MediaPipeline;
+use mirage_media::MediaPipelineImpl;
 use url::Url;
 
 #[test]

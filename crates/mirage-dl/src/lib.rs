@@ -54,7 +54,10 @@ impl DownloadService {
             tracing::info!(restored, "restored interrupted downloads");
         }
         let torrents = Arc::new(TorrentEngineImpl::new(dir.join("torrents")).await?);
-        Ok(Self { downloads, torrents })
+        Ok(Self {
+            downloads,
+            torrents,
+        })
     }
 
     #[must_use]

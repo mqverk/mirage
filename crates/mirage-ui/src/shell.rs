@@ -318,9 +318,7 @@ impl SplitLayout {
         let right = self.fractions[index + 1];
         let min = self.min_fraction;
         // Both panes must stay above the minimum.
-        let applied = requested
-            .max(min - left)
-            .min(right - min);
+        let applied = requested.max(min - left).min(right - min);
         if applied.abs() < f32::EPSILON {
             return 0.0;
         }
@@ -534,8 +532,7 @@ impl ShellState {
         if !self.zen {
             return true;
         }
-        self.pointer
-            .is_some_and(|p| p.y < screen.min.y + 72.0)
+        self.pointer.is_some_and(|p| p.y < screen.min.y + 72.0)
     }
 
     /// The material for a panel, tinted by the page's ambient colour.
@@ -755,10 +752,7 @@ impl Shell {
         width: f32,
         output: &mut ShellOutput,
     ) {
-        let rect = Rect::from_min_max(
-            screen.min,
-            Pos2::new(screen.min.x + width, screen.max.y),
-        );
+        let rect = Rect::from_min_max(screen.min, Pos2::new(screen.min.x + width, screen.max.y));
         let material = state.material();
         output.glass_panels.push((rect, material));
 
@@ -772,9 +766,15 @@ impl Shell {
                     ui.set_width(width - material.padding * 2.0);
                     ui.vertical(|ui| {
                         // Pin / collapse.
-                        let pin_label = if state.rail.pinned { "◧ pinned" } else { "◧ pin" };
+                        let pin_label = if state.rail.pinned {
+                            "◧ pinned"
+                        } else {
+                            "◧ pin"
+                        };
                         if ui
-                            .add(egui::Button::new(RichText::new(pin_label).size(12.0)).frame(false))
+                            .add(
+                                egui::Button::new(RichText::new(pin_label).size(12.0)).frame(false),
+                            )
                             .clicked()
                         {
                             state.rail.toggle_pin();
@@ -799,9 +799,10 @@ impl Shell {
                                 for tab in data.tabs {
                                     let active = data.active == Some(tab.id);
                                     let title = if tab.title.is_empty() {
-                                        tab.url
-                                            .as_ref()
-                                            .map_or_else(|| "New tab".to_string(), |u| u.to_string())
+                                        tab.url.as_ref().map_or_else(
+                                            || "New tab".to_string(),
+                                            |u| u.to_string(),
+                                        )
                                     } else {
                                         tab.title.clone()
                                     };
@@ -849,9 +850,9 @@ impl Shell {
                                 )
                                 .clicked()
                             {
-                                output.actions.push(ShellAction::FocusTab(TabId::new(
-                                    workspace.id.raw(),
-                                )));
+                                output
+                                    .actions
+                                    .push(ShellAction::FocusTab(TabId::new(workspace.id.raw())));
                             }
                         }
 
@@ -862,13 +863,13 @@ impl Shell {
                         ui.horizontal(|ui| {
                             for count in 1..=4usize {
                                 let selected = state.split.count() == count;
-                                let text = RichText::new(format!("{count}"))
-                                    .size(12.0)
-                                    .color(if selected {
+                                let text = RichText::new(format!("{count}")).size(12.0).color(
+                                    if selected {
                                         state.palette.accent
                                     } else {
                                         state.palette.text_dim
-                                    });
+                                    },
+                                );
                                 if ui.add(egui::Button::new(text).frame(selected)).clicked() {
                                     output.actions.push(ShellAction::SetSplit(count));
                                 }
@@ -879,7 +880,9 @@ impl Shell {
                         if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("⌥Z  Zen").color(state.palette.text_dim).size(12.0),
+                                    RichText::new("⌥Z  Zen")
+                                        .color(state.palette.text_dim)
+                                        .size(12.0),
                                 )
                                 .frame(false),
                             )
@@ -957,8 +960,7 @@ impl Shell {
                 .order(egui::Order::Middle)
                 .show(ctx, |ui| {
                     let sense = Sense::drag();
-                    let (rect, response) =
-                        ui.allocate_exact_size(divider.size(), sense);
+                    let (rect, response) = ui.allocate_exact_size(divider.size(), sense);
                     if response.hovered() || response.dragged() {
                         ui.painter().rect_filled(
                             rect,
@@ -1158,10 +1160,7 @@ impl Shell {
                                 .size(11.0),
                         );
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui
-                                .add(egui::Button::new("✕").frame(false))
-                                .clicked()
-                            {
+                            if ui.add(egui::Button::new("✕").frame(false)).clicked() {
                                 output.actions.push(ShellAction::CloseQuickPeek);
                             }
                         });
@@ -1280,16 +1279,10 @@ impl Shell {
                                 } else {
                                     state.palette.text
                                 };
-                                let text = format!(
-                                    "{}  {}",
-                                    item.kind.glyph(),
-                                    item.label
-                                );
+                                let text = format!("{}  {}", item.kind.glyph(), item.label);
                                 let response = ui.add(
-                                    egui::Button::new(
-                                        RichText::new(text).color(color).size(13.0),
-                                    )
-                                    .frame(selected),
+                                    egui::Button::new(RichText::new(text).color(color).size(13.0))
+                                        .frame(selected),
                                 );
                                 if response.clicked() {
                                     output.actions.push(item.action.clone());
@@ -1325,15 +1318,8 @@ impl Shell {
             .order(egui::Order::Tooltip)
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new(status)
-                            .color(state.palette.danger)
-                            .size(12.0),
-                    );
-                    if ui
-                        .add(egui::Button::new("✕").frame(false))
-                        .clicked()
-                    {
+                    ui.label(RichText::new(status).color(state.palette.danger).size(12.0));
+                    if ui.add(egui::Button::new("✕").frame(false)).clicked() {
                         state.status = None;
                     }
                 });
@@ -1381,7 +1367,11 @@ fn build_items(state: &ShellState, data: &ShellData<'_>) -> Vec<CommandItem> {
     let commands: [(&str, &str, ShellAction); 10] = [
         ("New tab", "⌘T", ShellAction::NewTab),
         ("Reload", "⌘R", ShellAction::Reload),
-        ("Reload bypassing cache", "⇧⌘R", ShellAction::ReloadBypassCache),
+        (
+            "Reload bypassing cache",
+            "⇧⌘R",
+            ShellAction::ReloadBypassCache,
+        ),
         ("Back", "⌘[", ShellAction::Back),
         ("Forward", "⌘]", ShellAction::Forward),
         ("Stop loading", "Esc", ShellAction::Stop),
@@ -1533,7 +1523,10 @@ mod tests {
         let filtered = palette.filtered();
         assert_eq!(filtered.len(), 1);
         assert_eq!(filtered[0].0, 0);
-        assert_eq!(palette.selected_action(), Some(ShellAction::FocusTab(tab(1))));
+        assert_eq!(
+            palette.selected_action(),
+            Some(ShellAction::FocusTab(tab(1)))
+        );
     }
 
     #[test]

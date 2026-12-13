@@ -179,16 +179,22 @@ impl DownloadQueue {
                 }
             }
 
-            let downloader =
-                match HttpDownloader::new(id, spec, Arc::clone(&db), tx.clone(), stop_rx, limiter) {
-                    Ok(downloader) => downloader,
-                    Err(err) => {
-                        let message = err.to_string();
-                        let _ = db.update_status(id, &DownloadStatus::Failed(message.clone()));
-                        publish_failure(&entries, &tx, id, message);
-                        return;
-                    }
-                };
+            let downloader = match HttpDownloader::new(
+                id,
+                spec,
+                Arc::clone(&db),
+                tx.clone(),
+                stop_rx,
+                limiter,
+            ) {
+                Ok(downloader) => downloader,
+                Err(err) => {
+                    let message = err.to_string();
+                    let _ = db.update_status(id, &DownloadStatus::Failed(message.clone()));
+                    publish_failure(&entries, &tx, id, message);
+                    return;
+                }
+            };
 
             let status = downloader.run().await;
             drop(permit);
@@ -343,9 +349,7 @@ impl DownloadManager for DownloadQueue {
             let entry = guard.get_mut(&id).ok_or_else(|| Self::entry_error(id))?;
             match entry.progress.status {
                 DownloadStatus::Complete | DownloadStatus::Cancelled => {
-                    return Err(DlError::Http(format!(
-                        "download {id} has already finished"
-                    )));
+                    return Err(DlError::Http(format!("download {id} has already finished")));
                 }
                 _ => {}
             }
@@ -370,9 +374,7 @@ impl DownloadManager for DownloadQueue {
                     return Err(DlError::Http(format!("download {id} is already running")));
                 }
                 DownloadStatus::Complete | DownloadStatus::Cancelled => {
-                    return Err(DlError::Http(format!(
-                        "download {id} cannot be resumed"
-                    )));
+                    return Err(DlError::Http(format!("download {id} cannot be resumed")));
                 }
                 DownloadStatus::Verifying => {
                     return Err(DlError::Http(format!("download {id} is verifying")));
@@ -510,7 +512,10 @@ mod tests {
         let (_dir, queue) = queue();
         let id = queue.enqueue(spec(8)).unwrap();
         queue.cancel(id).unwrap();
-        assert_eq!(queue.progress(id).unwrap().status, DownloadStatus::Cancelled);
+        assert_eq!(
+            queue.progress(id).unwrap().status,
+            DownloadStatus::Cancelled
+        );
         assert!(queue.db().load(id).unwrap().is_none());
     }
 

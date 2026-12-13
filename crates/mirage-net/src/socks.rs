@@ -220,8 +220,12 @@ pub fn encode_reply(code: u8) -> [u8; 10] {
         code,
         0x00,
         ATYP_IPV4,
-        0, 0, 0, 0, // BND.ADDR
-        0, 0, // BND.PORT
+        0,
+        0,
+        0,
+        0, // BND.ADDR
+        0,
+        0, // BND.PORT
     ]
 }
 
@@ -341,7 +345,9 @@ async fn serve<C: Connector>(mut client: TcpStream, connector: Arc<C>) -> std::i
             v
         }
         _ => {
-            client.write_all(&encode_reply(reply::ADDRESS_TYPE_NOT_SUPPORTED)).await?;
+            client
+                .write_all(&encode_reply(reply::ADDRESS_TYPE_NOT_SUPPORTED))
+                .await?;
             return Ok(());
         }
     };

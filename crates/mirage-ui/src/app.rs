@@ -23,9 +23,9 @@ use mirage_core::{
     TabState, Viewport, WorkspaceId,
 };
 use mirage_engine::compositor::{Compositor, CompositorError, PageQuad};
+use mirage_engine::default_filter;
 use mirage_engine::devtools::{RequestRecorder, StorageInspector, ViewportMatrix};
 use mirage_engine::servo_engine::{ServoEngine, ServoHost};
-use mirage_engine::default_filter;
 
 use winit::application::ApplicationHandler;
 use winit::dpi::{LogicalSize, PhysicalPosition};
@@ -35,9 +35,7 @@ use winit::keyboard::{Key as WinitKey, NamedKey};
 use winit::window::{Window, WindowId};
 
 use crate::glass::{apply_palette, GlassMaterial, GlassPanel, GlassPipeline, Palette, OBSIDIAN};
-use crate::shell::{
-    ExitInfo, Shell, ShellAction, ShellData, ShellState, SplitOrientation,
-};
+use crate::shell::{ExitInfo, Shell, ShellAction, ShellData, ShellState, SplitOrientation};
 
 /// What the CLI asked for.
 #[derive(Debug, Clone, Default)]
@@ -115,7 +113,9 @@ fn run_headless(options: LaunchOptions) -> Result<(), Box<dyn Error>> {
         host.paint();
         while let Ok(event) = events.try_recv() {
             match event {
-                EngineEvent::LoadFinished { tab: t, success, .. } if t == tab => {
+                EngineEvent::LoadFinished {
+                    tab: t, success, ..
+                } if t == tab => {
                     println!("load finished: success={success}");
                     finished = true;
                 }
@@ -132,7 +132,10 @@ fn run_headless(options: LaunchOptions) -> Result<(), Box<dyn Error>> {
     }
 
     let state = engine.state(tab)?;
-    println!("url: {}", state.url.map(|u| u.to_string()).unwrap_or_default());
+    println!(
+        "url: {}",
+        state.url.map(|u| u.to_string()).unwrap_or_default()
+    );
     println!("title: {}", state.title);
     engine.shutdown();
     if !finished {
@@ -251,9 +254,12 @@ impl DevTools {
                                 (DevTab::Matrix, "Viewports"),
                             ] {
                                 let selected = self.tab == tab;
-                                let text = egui::RichText::new(label)
-                                    .size(12.0)
-                                    .color(if selected { palette.accent } else { palette.text_dim });
+                                let text =
+                                    egui::RichText::new(label).size(12.0).color(if selected {
+                                        palette.accent
+                                    } else {
+                                        palette.text_dim
+                                    });
                                 if ui.add(egui::Button::new(text).frame(selected)).clicked() {
                                     self.tab = tab;
                                 }
@@ -266,9 +272,7 @@ impl DevTools {
                             DevTab::Matrix => self.matrix_ui(ui, palette),
                         }
                         if let Some(status) = self.status.clone() {
-                            ui.label(
-                                egui::RichText::new(status).color(palette.danger).size(11.0),
-                            );
+                            ui.label(egui::RichText::new(status).color(palette.danger).size(11.0));
                         }
                     });
             });
@@ -289,13 +293,7 @@ impl DevTools {
                 .entries()
                 .iter()
                 .enumerate()
-                .map(|(index, request)| {
-                    (
-                        index,
-                        request.method.clone(),
-                        request.url.to_string(),
-                    )
-                })
+                .map(|(index, request)| (index, request.method.clone(), request.url.to_string()))
                 .collect();
             for (index, method, url) in entries {
                 let selected = self.selected_request == Some(index);
@@ -307,11 +305,13 @@ impl DevTools {
                 };
                 if ui
                     .add(
-                        egui::Button::new(
-                            egui::RichText::new(short)
-                                .size(11.0)
-                                .color(if selected { palette.accent } else { palette.text }),
-                        )
+                        egui::Button::new(egui::RichText::new(short).size(11.0).color(
+                            if selected {
+                                palette.accent
+                            } else {
+                                palette.text
+                            },
+                        ))
                         .frame(selected),
                     )
                     .clicked()
@@ -353,30 +353,32 @@ impl DevTools {
             .color(palette.text_dim)
             .size(12.0),
         );
-        egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
-            for cookie in self.storage.cookies() {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{} {}={}",
-                        cookie.domain, cookie.name, cookie.value
-                    ))
-                    .monospace()
-                    .size(10.0)
-                    .color(palette.text),
-                );
-            }
-            for record in self.storage.local_storage() {
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{} :: {} = {}",
-                        record.origin, record.key, record.value
-                    ))
-                    .monospace()
-                    .size(10.0)
-                    .color(palette.text_dim),
-                );
-            }
-        });
+        egui::ScrollArea::vertical()
+            .max_height(240.0)
+            .show(ui, |ui| {
+                for cookie in self.storage.cookies() {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} {}={}",
+                            cookie.domain, cookie.name, cookie.value
+                        ))
+                        .monospace()
+                        .size(10.0)
+                        .color(palette.text),
+                    );
+                }
+                for record in self.storage.local_storage() {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} :: {} = {}",
+                            record.origin, record.key, record.value
+                        ))
+                        .monospace()
+                        .size(10.0)
+                        .color(palette.text_dim),
+                    );
+                }
+            });
         ui.horizontal(|ui| {
             if ui.button("Export JSON").clicked() {
                 match self.storage.export_json() {
@@ -575,11 +577,8 @@ impl MirageApp {
                 self.state.security = tab.security;
                 self.state.blocked = tab.blocked_requests;
                 if !self.state.url_focused {
-                    self.state.url_input = tab
-                        .url
-                        .as_ref()
-                        .map(|u| u.to_string())
-                        .unwrap_or_default();
+                    self.state.url_input =
+                        tab.url.as_ref().map(|u| u.to_string()).unwrap_or_default();
                 }
             }
         }
@@ -640,9 +639,7 @@ impl MirageApp {
             EngineEvent::MediaDetected { candidate, .. } => {
                 self.state.media_chip = candidate.title.clone();
             }
-            EngineEvent::ConsoleMessage {
-                level, message, ..
-            } => {
+            EngineEvent::ConsoleMessage { level, message, .. } => {
                 tracing::debug!(?level, "{message}");
             }
             EngineEvent::Closed { tab } => {
@@ -771,7 +768,12 @@ impl MirageApp {
             ShellAction::ToggleDevTools => self.devtools.open = !self.devtools.open,
             ShellAction::CopyUrl => {
                 if let Some(tab) = self.active {
-                    if let Some(url) = self.tabs.iter().find(|t| t.id == tab).and_then(|t| t.url.clone()) {
+                    if let Some(url) = self
+                        .tabs
+                        .iter()
+                        .find(|t| t.id == tab)
+                        .and_then(|t| t.url.clone())
+                    {
                         match arboard::Clipboard::new() {
                             Ok(mut clipboard) => {
                                 if let Err(e) = clipboard.set_text(url.to_string()) {
@@ -895,11 +897,12 @@ impl MirageApp {
             })
             .collect();
 
-        let mut encoder = compositor
-            .device()
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("mirage-frame"),
-            });
+        let mut encoder =
+            compositor
+                .device()
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("mirage-frame"),
+                });
 
         if let Some((_, backdrop_view)) = &self.backdrop {
             compositor.draw_pages(
@@ -956,11 +959,12 @@ impl MirageApp {
         );
 
         // 7. egui on top.
-        let mut ui_encoder = compositor
-            .device()
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("mirage-egui"),
-            });
+        let mut ui_encoder =
+            compositor
+                .device()
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("mirage-egui"),
+                });
         {
             let pass = ui_encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("mirage-egui-pass"),
@@ -1101,9 +1105,7 @@ impl ApplicationHandler<Wake> for MirageApp {
                     return;
                 }
                 let (dx, dy) = match delta {
-                    MouseScrollDelta::LineDelta(x, y) => {
-                        (f64::from(x) * 40.0, f64::from(y) * 40.0)
-                    }
+                    MouseScrollDelta::LineDelta(x, y) => (f64::from(x) * 40.0, f64::from(y) * 40.0),
                     MouseScrollDelta::PixelDelta(pos) => (pos.x, pos.y),
                 };
                 self.host.scroll(dx, dy);
@@ -1123,7 +1125,9 @@ impl ApplicationHandler<Wake> for MirageApp {
                     }
                 }
                 let key = match &event.logical_key {
-                    WinitKey::Named(NamedKey::Enter) => Some(servo::Key::Named(servo::NamedKey::Enter)),
+                    WinitKey::Named(NamedKey::Enter) => {
+                        Some(servo::Key::Named(servo::NamedKey::Enter))
+                    }
                     WinitKey::Named(NamedKey::Tab) => Some(servo::Key::Named(servo::NamedKey::Tab)),
                     WinitKey::Named(NamedKey::Backspace) => {
                         Some(servo::Key::Named(servo::NamedKey::Backspace))
@@ -1239,7 +1243,10 @@ mod tests {
 
     #[test]
     fn normalize_keeps_internal_schemes() {
-        assert_eq!(normalize_url("about:blank"), Some("about:blank".to_string()));
+        assert_eq!(
+            normalize_url("about:blank"),
+            Some("about:blank".to_string())
+        );
         assert_eq!(
             normalize_url("data:text/plain,hi"),
             Some("data:text/plain,hi".to_string())

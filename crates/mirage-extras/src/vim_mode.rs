@@ -407,7 +407,10 @@ mod tests {
         let mut engine = VimEngine::new();
         assert_eq!(keys(&mut engine, "gt"), vec![Action::NextTab { count: 1 }]);
         assert_eq!(keys(&mut engine, "3gT"), vec![Action::PrevTab { count: 3 }]);
-        assert_eq!(engine.feed(Key::Char('t')), vec![Action::NextTab { count: 1 }]);
+        assert_eq!(
+            engine.feed(Key::Char('t')),
+            vec![Action::NextTab { count: 1 }]
+        );
     }
 
     #[test]

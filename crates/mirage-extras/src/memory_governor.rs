@@ -53,7 +53,9 @@ pub fn read_process_rss_bytes() -> std::io::Result<u64> {
     let resident_pages: u64 = statm
         .split_whitespace()
         .nth(1)
-        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "statm: missing field"))?
+        .ok_or_else(|| {
+            std::io::Error::new(std::io::ErrorKind::InvalidData, "statm: missing field")
+        })?
         .parse()
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     Ok(resident_pages.saturating_mul(page_size_bytes()))
@@ -304,10 +306,9 @@ impl MemoryGovernor {
         snapshot: &TabSnapshot,
         form_state: String,
     ) -> ExtrasResult<SuspendRecord> {
-        let record = self
-            .tabs
-            .get_mut(&snapshot.tab)
-            .ok_or_else(|| ExtrasError::Config(format!("tab {} is not registered", snapshot.tab)))?;
+        let record = self.tabs.get_mut(&snapshot.tab).ok_or_else(|| {
+            ExtrasError::Config(format!("tab {} is not registered", snapshot.tab))
+        })?;
         if record.lifecycle == TabLifecycle::Hibernated {
             return Err(ExtrasError::Config(format!(
                 "tab {} is already hibernated",
@@ -423,9 +424,27 @@ mod tests {
     fn evicts_lru_until_under_budget() {
         let mut gov = MemoryGovernor::new(policy(1000, Duration::from_secs(60)));
         let now = Instant::now();
-        gov.register_at(TabId::new(1), 300, false, false, now - Duration::from_secs(900));
-        gov.register_at(TabId::new(2), 200, false, false, now - Duration::from_secs(600));
-        gov.register_at(TabId::new(3), 100, false, false, now - Duration::from_secs(10));
+        gov.register_at(
+            TabId::new(1),
+            300,
+            false,
+            false,
+            now - Duration::from_secs(900),
+        );
+        gov.register_at(
+            TabId::new(2),
+            200,
+            false,
+            false,
+            now - Duration::from_secs(600),
+        );
+        gov.register_at(
+            TabId::new(3),
+            100,
+            false,
+            false,
+            now - Duration::from_secs(10),
+        );
         let plan = gov.plan_eviction(1500);
         // 1500 -> 1200 -> 1000: two oldest idle tabs.
         assert_eq!(plan.victims, vec![TabId::new(1), TabId::new(2)]);
@@ -451,8 +470,20 @@ mod tests {
         // Recent tab is older in LRU terms than the idle one? No: idle tab is
         // older, but we assert the idle set is consumed first even when a
         // recent tab is larger and would free more.
-        gov.register_at(TabId::new(1), 100, false, false, now - Duration::from_secs(1000));
-        gov.register_at(TabId::new(2), 900, false, false, now - Duration::from_secs(5));
+        gov.register_at(
+            TabId::new(1),
+            100,
+            false,
+            false,
+            now - Duration::from_secs(1000),
+        );
+        gov.register_at(
+            TabId::new(2),
+            900,
+            false,
+            false,
+            now - Duration::from_secs(5),
+        );
         let plan = gov.plan_eviction(1500);
         assert_eq!(plan.victims.first(), Some(&TabId::new(1)));
         assert_eq!(plan.victims, vec![TabId::new(1), TabId::new(2)]);

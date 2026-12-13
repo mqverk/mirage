@@ -170,9 +170,7 @@ async fn a_wrong_checksum_fails_the_download() {
     let queue = DownloadQueue::with_concurrency(&dir.path().join("q.db"), 2).unwrap();
     let dest = dir.path().join("bad.bin");
 
-    let id = queue
-        .enqueue(spec(addr, dest, "0".repeat(64)))
-        .unwrap();
+    let id = queue.enqueue(spec(addr, dest, "0".repeat(64))).unwrap();
     match wait_for_terminal(&queue, id).await {
         DownloadStatus::Failed(message) => {
             assert!(message.contains("checksum mismatch"), "got: {message}");

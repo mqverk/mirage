@@ -59,7 +59,6 @@ impl IdAllocator {
     }
 
     pub fn next(&self) -> u64 {
-        self.next
-            .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+        self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
     }
 }

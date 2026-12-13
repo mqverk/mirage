@@ -167,10 +167,11 @@ impl EncryptedResolver {
         let mut upstreams = Vec::new();
         for url in &urls {
             let upstream = DnsUpstream::parse(url, mode).map_err(NetError::Dns)?;
-            let addrs: Vec<SocketAddr> = tokio::net::lookup_host((upstream.host.as_str(), upstream.port))
-                .await
-                .map_err(|e| NetError::Dns(format!("bootstrap {}: {e}", upstream.host)))?
-                .collect();
+            let addrs: Vec<SocketAddr> =
+                tokio::net::lookup_host((upstream.host.as_str(), upstream.port))
+                    .await
+                    .map_err(|e| NetError::Dns(format!("bootstrap {}: {e}", upstream.host)))?
+                    .collect();
             let Some(addr) = addrs.first().copied() else {
                 return Err(NetError::Dns(format!(
                     "bootstrap {}: no addresses",

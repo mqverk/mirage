@@ -145,10 +145,7 @@ impl ExtrasVault {
 
     #[must_use]
     pub fn is_unlocked(&self) -> bool {
-        self.state
-            .lock()
-            .map(|s| s.key.is_some())
-            .unwrap_or(false)
+        self.state.lock().map(|s| s.key.is_some()).unwrap_or(false)
     }
 
     pub fn put(&self, item: VaultItem) -> ExtrasResult<()> {
@@ -260,7 +257,11 @@ fn derive_key(password: &str, salt: &[u8]) -> ExtrasResult<[u8; KEY_LEN]> {
     Ok(key)
 }
 
-fn seal(key: &[u8; KEY_LEN], aad: &[u8], plaintext: &[u8]) -> ExtrasResult<([u8; NONCE_LEN], Vec<u8>)> {
+fn seal(
+    key: &[u8; KEY_LEN],
+    aad: &[u8],
+    plaintext: &[u8],
+) -> ExtrasResult<([u8; NONCE_LEN], Vec<u8>)> {
     let mut nonce = [0u8; NONCE_LEN];
     rand::thread_rng().fill_bytes(&mut nonce);
     let cipher = ChaCha20Poly1305::new(Key::from_slice(key));
@@ -374,11 +375,7 @@ fn parse_file(bytes: &[u8]) -> ExtrasResult<VaultState> {
             }
             Some((nonce, r.take(len)?.to_vec()))
         }
-        other => {
-            return Err(ExtrasError::VaultFormat(format!(
-                "bad check flag {other}"
-            )))
-        }
+        other => return Err(ExtrasError::VaultFormat(format!("bad check flag {other}"))),
     };
 
     let count = r.u32()? as usize;
@@ -555,7 +552,10 @@ mod tests {
         let got = vault.get("b1").unwrap().unwrap();
         assert_eq!(got.payload, "https://example.com");
         assert_eq!(got.kind, VaultItemKind::Bookmark);
-        assert_eq!(vault.list(Some(VaultItemKind::Credential)).unwrap().len(), 1);
+        assert_eq!(
+            vault.list(Some(VaultItemKind::Credential)).unwrap().len(),
+            1
+        );
         assert!(vault.get("missing").unwrap().is_none());
     }
 
@@ -564,10 +564,15 @@ mod tests {
         let tmp = TempVault::new();
         let vault = ExtrasVault::open(&tmp.path).unwrap();
         vault.unlock("right").unwrap();
-        vault.put(item("n1", VaultItemKind::Note, "secret")).unwrap();
+        vault
+            .put(item("n1", VaultItemKind::Note, "secret"))
+            .unwrap();
         vault.lock();
         assert!(!vault.is_unlocked());
-        assert!(matches!(vault.unlock("wrong"), Err(ExtrasError::BadPassword)));
+        assert!(matches!(
+            vault.unlock("wrong"),
+            Err(ExtrasError::BadPassword)
+        ));
         assert!(!vault.is_unlocked());
         assert!(matches!(vault.get("n1"), Err(ExtrasError::Locked)));
     }
@@ -578,7 +583,10 @@ mod tests {
         let vault = ExtrasVault::open(&tmp.path).unwrap();
         vault.unlock("alpha").unwrap();
         vault.lock();
-        assert!(matches!(vault.unlock("beta"), Err(ExtrasError::BadPassword)));
+        assert!(matches!(
+            vault.unlock("beta"),
+            Err(ExtrasError::BadPassword)
+        ));
     }
 
     #[test]
@@ -586,7 +594,9 @@ mod tests {
         let tmp = TempVault::new();
         let vault = ExtrasVault::open(&tmp.path).unwrap();
         vault.unlock("pw").unwrap();
-        vault.put(item("x", VaultItemKind::Note, "payload")).unwrap();
+        vault
+            .put(item("x", VaultItemKind::Note, "payload"))
+            .unwrap();
         drop(vault);
 
         let mut bytes = fs::read(&tmp.path).unwrap();

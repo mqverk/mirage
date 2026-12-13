@@ -37,18 +37,18 @@ use tokio::sync::broadcast;
 use url::Url;
 
 use mirage_core::{
-    BlockReason, BrowserEngine, ConsoleLevel, ContainerId, EngineError, EngineEvent, FilterDecision,
-    MediaCandidate, RequestFilter, RequestMeta, ResourceType, TabId, TabRequest, TabState,
-    Viewport,
+    BlockReason, BrowserEngine, ConsoleLevel, ContainerId, EngineError, EngineEvent,
+    FilterDecision, MediaCandidate, RequestFilter, RequestMeta, ResourceType, TabId, TabRequest,
+    TabState, Viewport,
 };
 
 use content_security_policy::Destination;
-use servo::{
-    ConsoleLogLevel, DeviceIntPoint, DeviceIntRect, DeviceIntSize,
-    EventLoopWaker, LoadStatus, NavigationRequest, RenderingContext, Servo, ServoBuilder,
-    SoftwareRenderingContext, WebResourceLoad, WebView, WebViewBuilder, WebViewDelegate,
-};
 use servo::WebResourceResponse;
+use servo::{
+    ConsoleLogLevel, DeviceIntPoint, DeviceIntRect, DeviceIntSize, EventLoopWaker, LoadStatus,
+    NavigationRequest, RenderingContext, Servo, ServoBuilder, SoftwareRenderingContext,
+    WebResourceLoad, WebView, WebViewBuilder, WebViewDelegate,
+};
 
 /// One rendered page frame, RGBA8, top-left origin.
 #[derive(Clone, PartialEq, Eq)]
@@ -125,8 +125,16 @@ impl Shared {
 
     fn add_media_element(&self, tab: TabId, candidate: MediaCandidate) {
         let id = self.next_media_id.fetch_add(1, Ordering::AcqRel);
-        let element = MediaElement { id, tab, candidate: candidate.clone() };
-        self.media_elements.lock().entry(tab).or_default().insert(id, element);
+        let element = MediaElement {
+            id,
+            tab,
+            candidate: candidate.clone(),
+        };
+        self.media_elements
+            .lock()
+            .entry(tab)
+            .or_default()
+            .insert(id, element);
         self.emit(EngineEvent::MediaDetected { tab, candidate });
     }
 
@@ -301,7 +309,9 @@ impl BrowserEngine for ServoEngine {
             .get(&tab)
             .map_or(ContainerId::new(0), |s| s.container);
         let meta = mirage_core::RequestMeta {
-            id: mirage_core::RequestId::new(self.shared.next_request.fetch_add(1, Ordering::AcqRel)),
+            id: mirage_core::RequestId::new(
+                self.shared.next_request.fetch_add(1, Ordering::AcqRel),
+            ),
             url: url.clone(),
             host: url.host_str().unwrap_or_default().to_string(),
             method: "GET".to_string(),
@@ -660,18 +670,17 @@ impl ServoHost {
         let viewport = request.viewport;
         let size = winit::dpi::PhysicalSize::new(viewport.width.max(1), viewport.height.max(1));
 
-        let context: std::rc::Rc<dyn RenderingContext> =
-            match SoftwareRenderingContext::new(size) {
-                Ok(ctx) => std::rc::Rc::new(ctx),
-                Err(err) => {
-                    self.shared.emit(EngineEvent::Crashed {
-                        tab: id,
-                        reason: format!("could not create a software rendering context: {err:?}"),
-                    });
-                    self.shared.with_tab(id, |s| s.loading = false);
-                    return;
-                }
-            };
+        let context: std::rc::Rc<dyn RenderingContext> = match SoftwareRenderingContext::new(size) {
+            Ok(ctx) => std::rc::Rc::new(ctx),
+            Err(err) => {
+                self.shared.emit(EngineEvent::Crashed {
+                    tab: id,
+                    reason: format!("could not create a software rendering context: {err:?}"),
+                });
+                self.shared.with_tab(id, |s| s.loading = false);
+                return;
+            }
+        };
         let _ = context.make_current();
 
         let delegate = std::rc::Rc::new(TabDelegate {
@@ -721,10 +730,7 @@ impl ServoHost {
 
             let rect = DeviceIntRect::from_origin_and_size(
                 DeviceIntPoint::origin(),
-                DeviceIntSize::new(
-                    view.viewport.width as i32,
-                    view.viewport.height as i32,
-                ),
+                DeviceIntSize::new(view.viewport.width as i32, view.viewport.height as i32),
             );
             let Some(image) = view.context.read_to_image(rect) else {
                 continue;
@@ -752,16 +758,17 @@ impl ServoHost {
         let Some(view) = self.views.get(&id) else {
             return;
         };
-        view.webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
-            WheelDelta {
-                x: dx,
-                y: dy,
-                z: 0.0,
-                mode: WheelMode::DeltaPixel,
-            },
-            servo::DevicePoint::default().into(),
-            Modifiers::default(),
-        )));
+        view.webview
+            .notify_input_event(InputEvent::Wheel(WheelEvent::new(
+                WheelDelta {
+                    x: dx,
+                    y: dy,
+                    z: 0.0,
+                    mode: WheelMode::DeltaPixel,
+                },
+                servo::DevicePoint::default().into(),
+                Modifiers::default(),
+            )));
     }
 
     /// Forward a wheel scroll at a specific point to the active tab.
@@ -771,16 +778,17 @@ impl ServoHost {
         let Some(view) = self.views.get(&id) else {
             return;
         };
-        view.webview.notify_input_event(InputEvent::Wheel(WheelEvent::new(
-            WheelDelta {
-                x: dx,
-                y: dy,
-                z: 0.0,
-                mode: WheelMode::DeltaPixel,
-            },
-            servo::DevicePoint::new(x, y).into(),
-            Modifiers::default(),
-        )));
+        view.webview
+            .notify_input_event(InputEvent::Wheel(WheelEvent::new(
+                WheelDelta {
+                    x: dx,
+                    y: dy,
+                    z: 0.0,
+                    mode: WheelMode::DeltaPixel,
+                },
+                servo::DevicePoint::new(x, y).into(),
+                Modifiers::default(),
+            )));
     }
 
     /// Move the pointer over the active tab, in device pixels.
@@ -790,9 +798,10 @@ impl ServoHost {
         let Some(view) = self.views.get(&id) else {
             return;
         };
-        view.webview.notify_input_event(InputEvent::MouseMove(
-            MouseMoveEvent::new(servo::DevicePoint::new(x, y).into()),
-        ));
+        view.webview
+            .notify_input_event(InputEvent::MouseMove(MouseMoveEvent::new(
+                servo::DevicePoint::new(x, y).into(),
+            )));
     }
 
     /// Press or release a mouse button over the active tab.
@@ -848,14 +857,14 @@ impl ServoHost {
 
     /// Forward committed text (IME / character input) to the active tab.
     pub fn text_input(&self, text: &str) {
-        use servo::{InputEvent, Key, KeyboardEvent, KeyState, Location, Modifiers};
+        use servo::{InputEvent, Key, KeyState, KeyboardEvent, Location, Modifiers};
         let Some(id) = self.active else { return };
         let Some(view) = self.views.get(&id) else {
             return;
         };
         for ch in text.chars() {
-            view.webview
-                .notify_input_event(InputEvent::Keyboard(KeyboardEvent::new_without_event(
+            view.webview.notify_input_event(InputEvent::Keyboard(
+                KeyboardEvent::new_without_event(
                     KeyState::Down,
                     Key::Character(ch.to_string()),
                     servo::Code::Unidentified,
@@ -863,9 +872,10 @@ impl ServoHost {
                     Modifiers::default(),
                     false,
                     false,
-                )));
-            view.webview
-                .notify_input_event(InputEvent::Keyboard(KeyboardEvent::new_without_event(
+                ),
+            ));
+            view.webview.notify_input_event(InputEvent::Keyboard(
+                KeyboardEvent::new_without_event(
                     KeyState::Up,
                     Key::Character(ch.to_string()),
                     servo::Code::Unidentified,
@@ -873,7 +883,8 @@ impl ServoHost {
                     Modifiers::default(),
                     false,
                     false,
-                )));
+                ),
+            ));
         }
     }
 
@@ -915,7 +926,8 @@ struct TabDelegate {
 
 impl TabDelegate {
     fn set_url(&self, url: &Url) {
-        self.shared.with_tab(self.tab, |s| s.url = Some(url.clone()));
+        self.shared
+            .with_tab(self.tab, |s| s.url = Some(url.clone()));
     }
 
     fn check_request(&self, url: &Url, resource_type: ResourceType) -> FilterDecision {
@@ -926,7 +938,9 @@ impl TabDelegate {
             .get(&self.tab)
             .map_or(ContainerId::new(0), |s| s.container);
         let meta = RequestMeta {
-            id: mirage_core::RequestId::new(self.shared.next_request.fetch_add(1, Ordering::AcqRel)),
+            id: mirage_core::RequestId::new(
+                self.shared.next_request.fetch_add(1, Ordering::AcqRel),
+            ),
             url: url.clone(),
             host: url.host_str().unwrap_or_default().to_string(),
             method: "GET".to_string(),
@@ -948,7 +962,9 @@ impl TabDelegate {
             .get(&self.tab)
             .map_or(ContainerId::new(0), |s| s.container);
         RequestMeta {
-            id: mirage_core::RequestId::new(self.shared.next_request.fetch_add(1, Ordering::AcqRel)),
+            id: mirage_core::RequestId::new(
+                self.shared.next_request.fetch_add(1, Ordering::AcqRel),
+            ),
             url: url.clone(),
             host: url.host_str().unwrap_or_default().to_string(),
             method: "GET".to_string(),
@@ -964,10 +980,8 @@ impl TabDelegate {
 impl WebViewDelegate for TabDelegate {
     fn notify_url_changed(&self, _webview: WebView, url: Url) {
         self.set_url(&url);
-        self.shared.emit(EngineEvent::LoadCommitted {
-            tab: self.tab,
-            url,
-        });
+        self.shared
+            .emit(EngineEvent::LoadCommitted { tab: self.tab, url });
     }
 
     fn notify_page_title_changed(&self, _webview: WebView, title: Option<String>) {
@@ -986,19 +1000,15 @@ impl WebViewDelegate for TabDelegate {
                 self.shared.with_tab(self.tab, |s| s.loading = true);
                 if let Some(url) = url {
                     self.set_url(&url);
-                    self.shared.emit(EngineEvent::LoadStarted {
-                        tab: self.tab,
-                        url,
-                    });
+                    self.shared
+                        .emit(EngineEvent::LoadStarted { tab: self.tab, url });
                 }
             }
             LoadStatus::HeadParsed => {
                 if let Some(url) = url {
                     self.set_url(&url);
-                    self.shared.emit(EngineEvent::LoadCommitted {
-                        tab: self.tab,
-                        url,
-                    });
+                    self.shared
+                        .emit(EngineEvent::LoadCommitted { tab: self.tab, url });
                 }
             }
             LoadStatus::Complete => {
@@ -1052,12 +1062,7 @@ impl WebViewDelegate for TabDelegate {
         self.shared.emit(EngineEvent::Closed { tab: self.tab });
     }
 
-    fn show_console_message(
-        &self,
-        _webview: WebView,
-        level: ConsoleLogLevel,
-        message: String,
-    ) {
+    fn show_console_message(&self, _webview: WebView, level: ConsoleLogLevel, message: String) {
         let level = match level {
             ConsoleLogLevel::Log | ConsoleLogLevel::Dir | ConsoleLogLevel::Table => {
                 ConsoleLevel::Log
@@ -1126,7 +1131,8 @@ impl WebViewDelegate for TabDelegate {
                 });
                 // The only way to abort a load in Servo 0.9.0 is to intercept
                 // it and then cancel the interception.
-                load.intercept(WebResourceResponse::new(url.clone())).cancel();
+                load.intercept(WebResourceResponse::new(url.clone()))
+                    .cancel();
             }
             FilterDecision::Rewrite(rewritten) => {
                 // Servo 0.9.0 exposes no way to re-issue a subresource request
@@ -1154,10 +1160,12 @@ fn resource_type_for(destination: Destination, is_for_main_frame: bool) -> Resou
     match destination {
         Destination::Document | Destination::IFrame | Destination::Frame => ResourceType::Document,
         Destination::Style => ResourceType::Stylesheet,
-        Destination::Script | Destination::ServiceWorker | Destination::SharedWorker
-        | Destination::Worker | Destination::AudioWorklet | Destination::PaintWorklet => {
-            ResourceType::Script
-        }
+        Destination::Script
+        | Destination::ServiceWorker
+        | Destination::SharedWorker
+        | Destination::Worker
+        | Destination::AudioWorklet
+        | Destination::PaintWorklet => ResourceType::Script,
         Destination::Image => ResourceType::Image,
         Destination::Font => ResourceType::Font,
         Destination::Audio | Destination::Video | Destination::Track => ResourceType::Media,

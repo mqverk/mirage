@@ -356,7 +356,9 @@ async fn stream_worker(mut ctx: StreamCtx, mut index: u32) -> Result<(), DlError
                 }
                 let next = {
                     let mut planner = ctx.planner.lock().await;
-                    planner.take_next().or_else(|| planner.steal().map(|s| s.chunk))
+                    planner
+                        .take_next()
+                        .or_else(|| planner.steal().map(|s| s.chunk))
                 };
                 match next {
                     Some(next) => index = next,
@@ -504,7 +506,11 @@ impl HttpDownloader {
     async fn probe(&self) -> Result<RemoteInfo, DlError> {
         let mut info = RemoteInfo::default();
 
-        if let Ok(resp) = self.apply_headers(self.client.head(self.spec.url.clone())).send().await {
+        if let Ok(resp) = self
+            .apply_headers(self.client.head(self.spec.url.clone()))
+            .send()
+            .await
+        {
             if resp.status().is_success() {
                 info.total = content_length_of(&resp);
                 info.etag = header_str(&resp, ETAG);
@@ -645,7 +651,10 @@ impl HttpDownloader {
             }
         };
         if let Err(err) = file.set_len(total) {
-            return self.fail(format!("cannot preallocate {}: {err}", self.spec.dest.display()));
+            return self.fail(format!(
+                "cannot preallocate {}: {err}",
+                self.spec.dest.display()
+            ));
         }
         let file = Arc::new(file);
 
@@ -873,7 +882,9 @@ impl HttpDownloader {
             let data = std::mem::take(&mut buffer);
             let file = Arc::clone(&file);
             let at = buffer_at;
-            if let Err(err) = tokio::task::spawn_blocking(move || pwrite_all(&file, &data, at)).await {
+            if let Err(err) =
+                tokio::task::spawn_blocking(move || pwrite_all(&file, &data, at)).await
+            {
                 return self.fail(format!("write task failed: {err}"));
             }
         }
@@ -903,7 +914,8 @@ impl HttpDownloader {
 
         if let Some(expected) = total {
             if offset != expected {
-                let message = format!("single-stream download ended at {offset} of {expected} bytes");
+                let message =
+                    format!("single-stream download ended at {offset} of {expected} bytes");
                 self.persist(&DownloadStatus::Failed(message.clone()), total, &info);
                 return self.fail(message);
             }
@@ -927,9 +939,8 @@ impl HttpDownloader {
             match sha256_of_file(self.spec.dest.clone()).await {
                 Ok(actual) => {
                     if !actual.eq_ignore_ascii_case(expected) {
-                        let message = format!(
-                            "checksum mismatch: expected {expected}, got {actual}"
-                        );
+                        let message =
+                            format!("checksum mismatch: expected {expected}, got {actual}");
                         self.set_status(&DownloadStatus::Failed(message.clone()));
                         self.emit(self.progress(
                             DownloadStatus::Failed(message.clone()),

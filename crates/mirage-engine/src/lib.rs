@@ -29,8 +29,8 @@ pub mod servo_engine;
 
 pub use compositor::{Compositor, CompositorError, PageQuad};
 pub use devtools::{
-    CookieRecord, DeviceClass, LocalStorageRecord, MatrixPane, RecordedRequest, RequestRecorder,
-    SameSite, StorageDump, StorageInspector, ViewportMatrix, shell_quote,
+    shell_quote, CookieRecord, DeviceClass, LocalStorageRecord, MatrixPane, RecordedRequest,
+    RequestRecorder, SameSite, StorageDump, StorageInspector, ViewportMatrix,
 };
 pub use servo_engine::{
     default_tab_request, security_for, Frame, HostMode, ServoEngine, ServoHost,

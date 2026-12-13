@@ -144,9 +144,7 @@ impl WgConfig {
                     listen_port = Some(value.parse().map_err(|e| format!("bad ListenPort: {e}"))?)
                 }
                 ("peer", "publickey") => peer_public = Some(decode_key(value, "Peer PublicKey")?),
-                ("peer", "presharedkey") => {
-                    peer_psk = Some(decode_key(value, "PresharedKey")?)
-                }
+                ("peer", "presharedkey") => peer_psk = Some(decode_key(value, "PresharedKey")?),
                 ("peer", "endpoint") => endpoint = Some(value.to_string()),
                 ("peer", "allowedips") => {
                     for part in value.split(',') {
@@ -211,8 +209,16 @@ impl WireGuardTunnel {
     pub async fn start(config: &WgConfig) -> Result<Self, String> {
         let endpoint = config.resolve_endpoint().await?;
         let bind: SocketAddr = match endpoint {
-            SocketAddr::V4(_) => (std::net::Ipv4Addr::UNSPECIFIED, config.listen_port.unwrap_or(0)).into(),
-            SocketAddr::V6(_) => (std::net::Ipv6Addr::UNSPECIFIED, config.listen_port.unwrap_or(0)).into(),
+            SocketAddr::V4(_) => (
+                std::net::Ipv4Addr::UNSPECIFIED,
+                config.listen_port.unwrap_or(0),
+            )
+                .into(),
+            SocketAddr::V6(_) => (
+                std::net::Ipv6Addr::UNSPECIFIED,
+                config.listen_port.unwrap_or(0),
+            )
+                .into(),
         };
         let udp = Arc::new(
             UdpSocket::bind(bind)
@@ -396,13 +402,8 @@ impl TunDevice {
             let mut guard = self.fd.readable().await?;
             let mut buf = vec![0u8; BUF_SIZE];
             match guard.try_io(|inner| {
-                let n = unsafe {
-                    libc::read(
-                        inner.as_raw_fd(),
-                        buf.as_mut_ptr().cast(),
-                        buf.len(),
-                    )
-                };
+                let n =
+                    unsafe { libc::read(inner.as_raw_fd(), buf.as_mut_ptr().cast(), buf.len()) };
                 if n < 0 {
                     Err(io::Error::last_os_error())
                 } else {
@@ -422,13 +423,8 @@ impl TunDevice {
         loop {
             let mut guard = self.fd.writable().await?;
             match guard.try_io(|inner| {
-                let n = unsafe {
-                    libc::write(
-                        inner.as_raw_fd(),
-                        packet.as_ptr().cast(),
-                        packet.len(),
-                    )
-                };
+                let n =
+                    unsafe { libc::write(inner.as_raw_fd(), packet.as_ptr().cast(), packet.len()) };
                 if n < 0 {
                     Err(io::Error::last_os_error())
                 } else {

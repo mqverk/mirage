@@ -420,11 +420,7 @@ fn describe(handle: &ManagedTorrentHandle) -> (String, u64, Vec<(String, u64)>) 
             )
         })
         .collect::<Vec<_>>();
-    let total = metadata
-        .file_infos
-        .iter()
-        .map(|info| info.len)
-        .sum::<u64>();
+    let total = metadata.file_infos.iter().map(|info| info.len).sum::<u64>();
     (name, total, files)
 }
 
@@ -461,7 +457,9 @@ mod tests {
 
     #[test]
     fn accepts_magnet_links_and_existing_files() {
-        assert!(validate_source("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567").is_ok());
+        assert!(
+            validate_source("magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567").is_ok()
+        );
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("sample.torrent");
         std::fs::write(&path, b"d4:infod4:name1:xe").unwrap();
@@ -483,7 +481,10 @@ mod tests {
 
     #[test]
     fn status_mapping_covers_every_state() {
-        assert_eq!(status_of(&stats(TorrentStatsState::Live)), DownloadStatus::Running);
+        assert_eq!(
+            status_of(&stats(TorrentStatsState::Live)),
+            DownloadStatus::Running
+        );
 
         let mut finished = stats(TorrentStatsState::Live);
         finished.finished = true;
@@ -496,7 +497,10 @@ mod tests {
 
         let mut error = stats(TorrentStatsState::Error);
         error.error = Some("boom".to_string());
-        assert_eq!(status_of(&error), DownloadStatus::Failed("boom".to_string()));
+        assert_eq!(
+            status_of(&error),
+            DownloadStatus::Failed("boom".to_string())
+        );
 
         assert_eq!(
             status_of(&stats(TorrentStatsState::Initializing { paused: true })),

@@ -1,6 +1,6 @@
 use mirage_core::{
-    AudioFormat, ContainerFormat, DownloadId, FfmpegOp, FormatOption, MediaCandidate,
-    MediaError, MediaJob, MediaKind, MediaPipeline,
+    AudioFormat, ContainerFormat, DownloadId, FfmpegOp, FormatOption, MediaCandidate, MediaError,
+    MediaJob, MediaKind, MediaPipeline,
 };
 use scraper::{Html, Selector};
 use std::path::PathBuf;

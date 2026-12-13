@@ -73,21 +73,10 @@ pub enum AudioFormat {
 pub enum FfmpegOp {
     Remux(ContainerFormat),
     ExtractAudio(AudioFormat),
-    Trim {
-        start_ms: u64,
-        end_ms: Option<u64>,
-    },
-    Compress {
-        target_mb: u32,
-    },
-    ToGif {
-        fps: u8,
-        width: u32,
-    },
-    ToWebp {
-        fps: u8,
-        width: u32,
-    },
+    Trim { start_ms: u64, end_ms: Option<u64> },
+    Compress { target_mb: u32 },
+    ToGif { fps: u8, width: u32 },
+    ToWebp { fps: u8, width: u32 },
 }
 
 pub trait MediaPipeline: Send + Sync {

@@ -43,9 +43,9 @@ enum HostPattern {
 impl MatchPattern {
     /// Parse a Chrome/GM match pattern. Ports are rejected, as in Chrome.
     pub fn parse(pattern: &str) -> ExtrasResult<Self> {
-        let (scheme, rest) = pattern
-            .split_once("://")
-            .ok_or_else(|| ExtrasError::Userscript(format!("match pattern lacks scheme: {pattern}")))?;
+        let (scheme, rest) = pattern.split_once("://").ok_or_else(|| {
+            ExtrasError::Userscript(format!("match pattern lacks scheme: {pattern}"))
+        })?;
         if scheme.is_empty() {
             return Err(ExtrasError::Userscript(format!(
                 "empty scheme in match pattern: {pattern}"
@@ -123,7 +123,11 @@ impl MatchPattern {
         if !host_ok {
             return false;
         }
-        let path = if url.path().is_empty() { "/" } else { url.path() };
+        let path = if url.path().is_empty() {
+            "/"
+        } else {
+            url.path()
+        };
         glob_match(&self.path, path)
     }
 }
@@ -512,10 +516,22 @@ console.log("hi");
 
     #[test]
     fn include_globs_and_regex() {
-        assert!(include_matches("https://example.net/*", &u("https://example.net/a")));
-        assert!(include_matches("example.net/*", &u("https://example.net/a")));
-        assert!(include_matches("/^https:\\/\\/example\\.net\\//", &u("https://example.net/a")));
-        assert!(!include_matches("https://other.net/*", &u("https://example.net/a")));
+        assert!(include_matches(
+            "https://example.net/*",
+            &u("https://example.net/a")
+        ));
+        assert!(include_matches(
+            "example.net/*",
+            &u("https://example.net/a")
+        ));
+        assert!(include_matches(
+            "/^https:\\/\\/example\\.net\\//",
+            &u("https://example.net/a")
+        ));
+        assert!(!include_matches(
+            "https://other.net/*",
+            &u("https://example.net/a")
+        ));
     }
 
     #[test]
@@ -554,7 +570,10 @@ console.log("hi");
         assert_eq!(ordered[1].name, "End");
 
         assert!(reloaded.set_enabled(&start_id, false).unwrap());
-        assert_eq!(reloaded.scripts_for_url(&u("https://example.com/")).len(), 1);
+        assert_eq!(
+            reloaded.scripts_for_url(&u("https://example.com/")).len(),
+            1
+        );
         assert!(reloaded.remove(&end_id).unwrap());
         assert_eq!(reloaded.scripts().len(), 1);
         let _ = fs::remove_dir_all(&dir);

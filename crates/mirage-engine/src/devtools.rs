@@ -337,9 +337,7 @@ impl StorageInspector {
 
     pub fn add_local_storage(&mut self, record: LocalStorageRecord) {
         self.local_storage.retain(|r| {
-            !(r.container == record.container
-                && r.origin == record.origin
-                && r.key == record.key)
+            !(r.container == record.container && r.origin == record.origin && r.key == record.key)
         });
         self.local_storage.push(record);
     }
@@ -372,7 +370,10 @@ impl StorageInspector {
 
     /// Cookies grouped by registrable-ish domain, for the tree view.
     #[must_use]
-    pub fn cookies_by_domain(&self, container: ContainerId) -> BTreeMap<String, Vec<&CookieRecord>> {
+    pub fn cookies_by_domain(
+        &self,
+        container: ContainerId,
+    ) -> BTreeMap<String, Vec<&CookieRecord>> {
         let mut map: BTreeMap<String, Vec<&CookieRecord>> = BTreeMap::new();
         for cookie in self.cookies.iter().filter(|c| c.container == container) {
             map.entry(cookie.domain.clone()).or_default().push(cookie);
@@ -409,11 +410,7 @@ impl StorageInspector {
     /// promoting a burn tab into a persistent container.
     ///
     /// Returns `(cookies_copied, storage_entries_copied)`.
-    pub fn clone_container(
-        &mut self,
-        from: ContainerId,
-        to: ContainerId,
-    ) -> (usize, usize) {
+    pub fn clone_container(&mut self, from: ContainerId, to: ContainerId) -> (usize, usize) {
         if from == to {
             return (0, 0);
         }
@@ -659,10 +656,11 @@ mod tests {
 
     #[test]
     fn curl_post_includes_method_headers_and_body() {
-        let req = RecordedRequest::new(RequestId::new(2), "post", url("https://api.example.com/v1"))
-            .with_header("Content-Type", "application/json")
-            .with_header("Content-Length", "17")
-            .with_body(br#"{"hello":"world"}"#.to_vec(), "application/json");
+        let req =
+            RecordedRequest::new(RequestId::new(2), "post", url("https://api.example.com/v1"))
+                .with_header("Content-Type", "application/json")
+                .with_header("Content-Length", "17")
+                .with_body(br#"{"hello":"world"}"#.to_vec(), "application/json");
 
         let curl = req.to_curl();
         assert!(curl.starts_with("curl -X POST 'https://api.example.com/v1'"));
@@ -732,7 +730,12 @@ mod tests {
         let work = ContainerId::new(2);
         inspector.add_cookie(CookieRecord::new(burn, "a", "1", "example.com"));
         inspector.add_cookie(CookieRecord::new(burn, "b", "2", "example.com"));
-        inspector.add_local_storage(LocalStorageRecord::new(burn, "https://example.com", "k", "v"));
+        inspector.add_local_storage(LocalStorageRecord::new(
+            burn,
+            "https://example.com",
+            "k",
+            "v",
+        ));
 
         let (cookies, storage) = inspector.clone_container(burn, work);
         assert_eq!((cookies, storage), (2, 1));

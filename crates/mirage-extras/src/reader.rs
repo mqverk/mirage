@@ -26,7 +26,14 @@ pub struct Article {
 }
 
 const CANDIDATE_TAGS: &[&str] = &[
-    "p", "div", "article", "section", "main", "td", "pre", "blockquote",
+    "p",
+    "div",
+    "article",
+    "section",
+    "main",
+    "td",
+    "pre",
+    "blockquote",
 ];
 
 const NOISE_SELECTOR: &str = "script, style, noscript, template, svg, iframe, form, nav, footer, aside, [role=\"navigation\"], [aria-hidden=\"true\"]";
@@ -108,9 +115,10 @@ pub fn extract_article(html: &str) -> ExtrasResult<Article> {
         }
         _ => {
             let body_sel = selector("body")?;
-            let body = document.select(&body_sel).next().ok_or_else(|| {
-                ExtrasError::Reader("document has no body element".into())
-            })?;
+            let body = document
+                .select(&body_sel)
+                .next()
+                .ok_or_else(|| ExtrasError::Reader("document has no body element".into()))?;
             (vec![body], true)
         }
     };
@@ -596,8 +604,14 @@ mod tests {
     #[test]
     fn markdown_conversion_has_structure() {
         let article = extract_article(FIXTURE).unwrap();
-        assert!(article.markdown.contains("## A real heading"), "{}", article.markdown);
-        assert!(article.markdown.contains("[source link](https://example.com/source)"));
+        assert!(
+            article.markdown.contains("## A real heading"),
+            "{}",
+            article.markdown
+        );
+        assert!(article
+            .markdown
+            .contains("[source link](https://example.com/source)"));
         assert!(article.markdown.contains("- First point"));
         assert!(article.markdown.contains("```"));
         assert!(!article.markdown.contains("<p>"));
@@ -624,9 +638,7 @@ mod tests {
     fn archiver_inlines_css_and_images() {
         let html = r#"<html><head><link rel="stylesheet" href="a.css"></head>
         <body><img src="pic.png" alt="p"><p>hi</p></body></html>"#;
-        let mut css = |href: &str| {
-            (href == "a.css").then(|| "body{color:red}".to_string())
-        };
+        let mut css = |href: &str| (href == "a.css").then(|| "body{color:red}".to_string());
         let mut img = |src: &str| {
             (src == "pic.png").then(|| ("image/png".to_string(), vec![0x89, 0x50, 0x4e, 0x47]))
         };
@@ -650,7 +662,9 @@ mod tests {
 
     #[test]
     fn markdown_escapes_and_handles_inline_formatting() {
-        let md = html_to_markdown("<p>Hello <strong>bold</strong> and <em>italic</em> &amp; more</p>").unwrap();
+        let md =
+            html_to_markdown("<p>Hello <strong>bold</strong> and <em>italic</em> &amp; more</p>")
+                .unwrap();
         assert_eq!(md, "Hello **bold** and *italic* & more");
     }
 

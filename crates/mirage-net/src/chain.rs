@@ -125,11 +125,7 @@ impl Chain {
     }
 
     /// Dial the chain and return a stream to `target_host:target_port`.
-    pub async fn connect(
-        &self,
-        target_host: &str,
-        target_port: u16,
-    ) -> Result<TcpStream, String> {
+    pub async fn connect(&self, target_host: &str, target_port: u16) -> Result<TcpStream, String> {
         if self.hops.is_empty() {
             return TcpStream::connect((target_host, target_port))
                 .await
@@ -188,11 +184,7 @@ impl Chain {
     }
 }
 
-async fn socks5_handshake(
-    stream: &mut TcpStream,
-    host: &str,
-    port: u16,
-) -> Result<(), String> {
+async fn socks5_handshake(stream: &mut TcpStream, host: &str, port: u16) -> Result<(), String> {
     stream
         .write_all(&[0x05, 0x01, 0x00])
         .await
@@ -221,7 +213,10 @@ async fn socks5_handshake(
         return Err(format!("socks5 proxy replied with version {}", head[0]));
     }
     if head[1] != 0x00 {
-        return Err(format!("socks5 proxy refused CONNECT: code {:#04x}", head[1]));
+        return Err(format!(
+            "socks5 proxy refused CONNECT: code {:#04x}",
+            head[1]
+        ));
     }
     let addr_len = match head[3] {
         0x01 => 4,
@@ -275,7 +270,9 @@ pub async fn resolve_addr(addr: &str) -> Result<SocketAddr, String> {
     let mut addrs = tokio::net::lookup_host(addr)
         .await
         .map_err(|e| format!("resolve {addr}: {e}"))?;
-    addrs.next().ok_or_else(|| format!("{addr} resolved to nothing"))
+    addrs
+        .next()
+        .ok_or_else(|| format!("{addr} resolved to nothing"))
 }
 
 #[cfg(test)]
@@ -296,10 +293,7 @@ mod tests {
             split_host_port("127.0.0.1:1080"),
             Some(("127.0.0.1".into(), 1080))
         );
-        assert_eq!(
-            split_host_port("[::1]:9050"),
-            Some(("::1".into(), 9050))
-        );
+        assert_eq!(split_host_port("[::1]:9050"), Some(("::1".into(), 9050)));
         assert_eq!(split_host_port("nope"), None);
         assert_eq!(split_host_port(":80"), None);
     }

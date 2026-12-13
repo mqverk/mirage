@@ -211,7 +211,9 @@ impl TorService {
             container: container.raw(),
             reply,
         })?;
-        block_on(rx).map_err(NetError::Rotation)?.map_err(NetError::Rotation)
+        block_on(rx)
+            .map_err(NetError::Rotation)?
+            .map_err(NetError::Rotation)
     }
 
     /// Measure the real exit address of the container's circuit.
@@ -389,7 +391,10 @@ mod tests {
 
     #[test]
     fn rejects_body_without_ip() {
-        assert_eq!(parse_http_body_ip(b"HTTP/1.1 200 OK\r\n\r\nnot-an-ip"), None);
+        assert_eq!(
+            parse_http_body_ip(b"HTTP/1.1 200 OK\r\n\r\nnot-an-ip"),
+            None
+        );
     }
 
     #[test]

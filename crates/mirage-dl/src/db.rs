@@ -286,8 +286,11 @@ impl DownloadDb {
     /// Remove a download and (via cascade) its chunks.
     pub fn delete(&self, id: DownloadId) -> Result<(), mirage_core::DlError> {
         let conn = self.conn.lock();
-        conn.execute("DELETE FROM downloads WHERE id = ?1", params![to_i64(id.raw())])
-            .map_err(db_err)?;
+        conn.execute(
+            "DELETE FROM downloads WHERE id = ?1",
+            params![to_i64(id.raw())],
+        )
+        .map_err(db_err)?;
         Ok(())
     }
 }

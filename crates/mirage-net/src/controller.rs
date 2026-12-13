@@ -127,7 +127,8 @@ impl Connector for RouteConnector {
         container: ContainerId,
         host: String,
         port: u16,
-    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<BoxStream, String>> + Send>> {
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Result<BoxStream, String>> + Send>>
+    {
         let tor = Arc::clone(&self.tor);
         let route = self.route_for(container);
         Box::pin(async move {
@@ -244,8 +245,9 @@ impl NetworkService {
         std::fs::create_dir_all(&state_dir)
             .map_err(|e| NetError::Io(std::io::Error::new(e.kind(), format!("state dir: {e}"))))?;
         let tor = Arc::new(TorService::new(state_dir.join("tor"))?);
-        let runtime = NetRuntime::new()
-            .map_err(|e| NetError::Io(std::io::Error::new(e.kind(), format!("net runtime: {e}"))))?;
+        let runtime = NetRuntime::new().map_err(|e| {
+            NetError::Io(std::io::Error::new(e.kind(), format!("net runtime: {e}")))
+        })?;
         let routes = Arc::new(Mutex::new(HashMap::new()));
         let dpi_flag = Arc::new(AtomicBool::new(false));
         let connector = Arc::new(RouteConnector::new(
@@ -256,7 +258,12 @@ impl NetworkService {
         let bind: SocketAddr = "127.0.0.1:0".parse().expect("valid loopback literal");
         let socks = runtime
             .block_on(socks::start(connector, bind))
-            .map_err(|e| NetError::Io(std::io::Error::new(e.kind(), format!("socks listener: {e}"))))?;
+            .map_err(|e| {
+                NetError::Io(std::io::Error::new(
+                    e.kind(),
+                    format!("socks listener: {e}"),
+                ))
+            })?;
         let socks_addr = socks.addr();
         Ok(Self {
             inner: Arc::new(Inner {
@@ -365,10 +372,7 @@ impl NetworkController for NetworkService {
             tor_bootstrapped: state.tor_bootstrapped || progress.ready,
             vpn_active: state.vpn_active.clone(),
             exit_ip: state.exit_ip,
-            exit_country: state
-                .circuit
-                .as_ref()
-                .and_then(|c| c.exit_country.clone()),
+            exit_country: state.circuit.as_ref().and_then(|c| c.exit_country.clone()),
             latency_ms: state.latency_ms,
             kill_switch: state.kill_switch,
             dns: state.dns_mode,
@@ -382,18 +386,14 @@ impl NetworkController for NetworkService {
         let targets = self.targets(scope)?;
         let guarded = self.state().guarded.len();
         if should_defer(guarded, force) {
-            let circuit = self
-                .state()
-                .circuit
-                .clone()
-                .unwrap_or_else(|| CircuitInfo {
-                    id: "circ-deferred".into(),
-                    hops: Vec::new(),
-                    exit_ip: None,
-                    exit_country: None,
-                    latency_ms: None,
-                    created_at_unix: unix_now(),
-                });
+            let circuit = self.state().circuit.clone().unwrap_or_else(|| CircuitInfo {
+                id: "circ-deferred".into(),
+                hops: Vec::new(),
+                exit_ip: None,
+                exit_country: None,
+                latency_ms: None,
+                created_at_unix: unix_now(),
+            });
             return Ok(RotateOutcome {
                 circuit,
                 deferred: true,
@@ -499,7 +499,11 @@ impl NetworkController for NetworkService {
             VpnKind::OpenVpn => {
                 let profile = OvpnProfile::parse(&config.config).map_err(NetError::Vpn)?;
                 let runner = OpenVpnRunner::start(&profile, &self.inner.state_dir.join("openvpn"))?;
-                *self.inner.vpn_ovpn.lock().unwrap_or_else(|e| e.into_inner()) = Some(runner);
+                *self
+                    .inner
+                    .vpn_ovpn
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner()) = Some(runner);
             }
         }
         let mut state = self.state();
@@ -624,7 +628,8 @@ mod tests {
 
     #[test]
     fn route_connector_defaults_to_direct() {
-        let tor = Arc::new(TorService::new(std::env::temp_dir().join("mirage-net-test-tor")).unwrap());
+        let tor =
+            Arc::new(TorService::new(std::env::temp_dir().join("mirage-net-test-tor")).unwrap());
         let routes = Arc::new(Mutex::new(HashMap::new()));
         let connector = RouteConnector::new(tor, routes, Arc::new(AtomicBool::new(false)));
         let route = connector.route_for(ContainerId::new(3));

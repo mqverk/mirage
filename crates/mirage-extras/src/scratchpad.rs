@@ -49,7 +49,9 @@ impl ScratchpadStore {
 
     /// Append one line (adding a newline if absent) to the scratchpad.
     pub fn append(&self, workspace: WorkspaceId, line: &str) -> ExtrasResult<()> {
-        let mut markdown = self.load(workspace)?.map_or_else(String::new, |doc| doc.markdown);
+        let mut markdown = self
+            .load(workspace)?
+            .map_or_else(String::new, |doc| doc.markdown);
         if !markdown.is_empty() && !markdown.ends_with('\n') {
             markdown.push('\n');
         }
@@ -182,7 +184,10 @@ mod tests {
         store.save(WorkspaceId::new(2), "two").unwrap();
         fs::write(dir.0.join("notes.txt"), "ignore me").unwrap();
         fs::write(dir.0.join("ws-bad.md"), "ignore me").unwrap();
-        assert_eq!(store.list().unwrap(), vec![WorkspaceId::new(2), WorkspaceId::new(9)]);
+        assert_eq!(
+            store.list().unwrap(),
+            vec![WorkspaceId::new(2), WorkspaceId::new(9)]
+        );
     }
 
     #[test]

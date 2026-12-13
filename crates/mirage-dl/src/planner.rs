@@ -140,7 +140,9 @@ impl ChunkPlanner {
     /// else is rejected rather than silently producing a corrupt file.
     pub fn from_chunks(total: u64, mut chunks: Vec<Chunk>) -> Result<Self, DlError> {
         if chunks.is_empty() {
-            return Err(DlError::Http("no persisted chunks to resume from".to_string()));
+            return Err(DlError::Http(
+                "no persisted chunks to resume from".to_string(),
+            ));
         }
         chunks.sort_by_key(|c| c.start);
         let mut expected = 0u64;
@@ -195,10 +197,7 @@ impl ChunkPlanner {
 
     /// Claim the first idle, unfinished range. Returns its index.
     pub fn take_next(&mut self) -> Option<u32> {
-        let chunk = self
-            .chunks
-            .iter_mut()
-            .find(|c| !c.active && !c.is_done())?;
+        let chunk = self.chunks.iter_mut().find(|c| !c.active && !c.is_done())?;
         chunk.active = true;
         Some(chunk.index)
     }
@@ -367,7 +366,12 @@ mod tests {
         assert_eq!(steal.victim, 3);
 
         let victim_after = p.chunks().iter().find(|c| c.index == 3).unwrap().clone();
-        let stolen = p.chunks().iter().find(|c| c.index == steal.chunk).unwrap().clone();
+        let stolen = p
+            .chunks()
+            .iter()
+            .find(|c| c.index == steal.chunk)
+            .unwrap()
+            .clone();
 
         assert!(victim_after.end < victim_before.end);
         assert_eq!(victim_after.end + 1, stolen.start);
@@ -439,7 +443,12 @@ mod tests {
         p.record(idx, 1000);
         assert_eq!(p.downloaded(), 1000);
         p.complete(idx);
-        assert!(p.chunks().iter().find(|c| c.index == idx).unwrap().is_done());
+        assert!(p
+            .chunks()
+            .iter()
+            .find(|c| c.index == idx)
+            .unwrap()
+            .is_done());
         assert!(!p.chunks().iter().find(|c| c.index == idx).unwrap().active);
         assert!(!p.is_complete());
     }

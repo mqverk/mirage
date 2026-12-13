@@ -408,38 +408,37 @@ impl GlassPipeline {
             source: wgpu::ShaderSource::Wgsl(GLASS_WGSL.into()),
         });
 
-        let bind_group_layout =
-            device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("mirage-glass-layout"),
-                entries: &[
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 0,
-                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-                        ty: wgpu::BindingType::Buffer {
-                            ty: wgpu::BufferBindingType::Uniform,
-                            has_dynamic_offset: false,
-                            min_binding_size: None,
-                        },
-                        count: None,
+        let bind_group_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("mirage-glass-layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
                     },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 1,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Texture {
-                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                            view_dimension: wgpu::TextureViewDimension::D2,
-                            multisampled: false,
-                        },
-                        count: None,
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Texture {
+                        sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                        view_dimension: wgpu::TextureViewDimension::D2,
+                        multisampled: false,
                     },
-                    wgpu::BindGroupLayoutEntry {
-                        binding: 2,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
-                        ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-                        count: None,
-                    },
-                ],
-            });
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::FRAGMENT,
+                    ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+            ],
+        });
 
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("mirage-glass-pipeline-layout"),
@@ -567,12 +566,7 @@ impl GlassPipeline {
                 tint: panel.tint,
                 rim: panel.rim,
                 glow: panel.glow,
-                params: [
-                    panel.corner_radius,
-                    panel.blur_radius,
-                    sw,
-                    sh,
-                ],
+                params: [panel.corner_radius, panel.blur_radius, sw, sh],
             };
             queue.write_buffer(&self.uniform, 0, bytemuck::bytes_of(&uniform));
             pass.draw(0..6, 0..1);
@@ -660,9 +654,7 @@ impl GlassSurface {
             );
             shapes.push(egui::Shape::rect_stroke(
                 rect.shrink(inset),
-                CornerRadius::same(
-                    (self.material.corner_radius - inset).clamp(0.0, 255.0) as u8,
-                ),
+                CornerRadius::same((self.material.corner_radius - inset).clamp(0.0, 255.0) as u8),
                 Stroke::new(1.0, color),
                 StrokeKind::Inside,
             ));
@@ -672,10 +664,8 @@ impl GlassSurface {
         let sheen_height = (rect.height() * 0.34).min(64.0);
         if sheen_height > 1.0 {
             let top = rect.shrink2(Vec2::new(1.0, 1.0));
-            let bottom = Rect::from_min_max(
-                Pos2::new(top.min.x, top.min.y + sheen_height),
-                top.max,
-            );
+            let bottom =
+                Rect::from_min_max(Pos2::new(top.min.x, top.min.y + sheen_height), top.max);
             let mut mesh = egui::Mesh::default();
             let strong = Color32::from_rgba_unmultiplied(255, 255, 255, 26);
             let clear = Color32::from_rgba_unmultiplied(255, 255, 255, 0);
@@ -752,7 +742,11 @@ mod tests {
         for palette in [OBSIDIAN, MIDNIGHT] {
             let text = palette.text.r() as u32 + palette.text.g() as u32 + palette.text.b() as u32;
             let bg = palette.bg.r() as u32 + palette.bg.g() as u32 + palette.bg.b() as u32;
-            assert!(text > bg * 4, "{} text must be much lighter than bg", palette.name);
+            assert!(
+                text > bg * 4,
+                "{} text must be much lighter than bg",
+                palette.name
+            );
         }
     }
 
@@ -852,10 +846,7 @@ mod tests {
     fn shapes_include_fill_glow_sheen_and_rim() {
         let material = GlassMaterial::from_palette(&OBSIDIAN);
         let surface = GlassSurface::new(material);
-        let shapes = surface.shapes(Rect::from_min_size(
-            Pos2::ZERO,
-            Vec2::new(200.0, 120.0),
-        ));
+        let shapes = surface.shapes(Rect::from_min_size(Pos2::ZERO, Vec2::new(200.0, 120.0)));
         // fill + 3 glow strokes + sheen mesh + rim
         assert_eq!(shapes.len(), 6);
     }
@@ -863,10 +854,8 @@ mod tests {
     #[test]
     fn highlight_brightens_the_fill() {
         let material = GlassMaterial::from_palette(&OBSIDIAN);
-        let plain = GlassSurface::new(material).shapes(Rect::from_min_size(
-            Pos2::ZERO,
-            Vec2::new(50.0, 50.0),
-        ));
+        let plain = GlassSurface::new(material)
+            .shapes(Rect::from_min_size(Pos2::ZERO, Vec2::new(50.0, 50.0)));
         let hovered = GlassSurface::new(material)
             .highlighted(1.0)
             .shapes(Rect::from_min_size(Pos2::ZERO, Vec2::new(50.0, 50.0)));

@@ -156,11 +156,17 @@ mod tests {
     #[test]
     fn parses_container_both_forms() {
         assert_eq!(
-            parse(args(&["--container", "ctr-4"])).unwrap().container.as_deref(),
+            parse(args(&["--container", "ctr-4"]))
+                .unwrap()
+                .container
+                .as_deref(),
             Some("ctr-4")
         );
         assert_eq!(
-            parse(args(&["--container=ctr-9"])).unwrap().container.as_deref(),
+            parse(args(&["--container=ctr-9"]))
+                .unwrap()
+                .container
+                .as_deref(),
             Some("ctr-9")
         );
     }
