@@ -51,8 +51,10 @@ jobs:
         run: cargo build --release -p mirage
       - name: Create Installer
         run: |
-          copy target\release\mirage.exe packaging\windows\
-          & "C:\Program Files (x86)\NSIS\makensis.exe" packaging\windows\mirage.nsi
+          New-Item -ItemType Directory -Force -Path packaging\windows\stage
+          Copy-Item target\release\mirage.exe packaging\windows\stage\mirage.exe
+          cd packaging\windows
+          & "C:\Program Files (x86)\NSIS\makensis.exe" mirage.nsi
       - uses: actions/upload-artifact@v4
         with:
           name: windows
