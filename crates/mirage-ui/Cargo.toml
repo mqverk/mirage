@@ -10,8 +10,10 @@ repository.workspace = true
 [dependencies]
 mirage-core = { workspace = true }
 mirage-engine = { workspace = true }
+servo = "0.9.0"
+bytemuck = { version = "1", features = ["derive"] }
 winit = "0.30"
-wgpu = "31"
+wgpu = "30"
 egui = "0.38"
 egui-wgpu = "0.38"
 egui-winit = "0.38"
