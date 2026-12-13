@@ -1,37 +1,28 @@
-# Mirage Build Guide
-Detailed instructions for building Mirage from source on supported platforms.
+# Build Guide
 
-## Prerequisites
-- Rust ≥ 1.92
-- `cargo-ndk` (for Android)
-- `nsis` (for Windows installer)
-- System dependencies: fontconfig, freetype, libGL, xkbcommon, clang/llvm.
+## Desktop
 
-## Building Desktop
+Install CMake 3.21+, a C++20 compiler, and Qt 6.5+ with the Quick, Quick Controls, WebView, and WebEngine modules.
+
 ```sh
-cargo build --release -p mirage
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ```
 
-## Building Android
-Ensure Android SDK is configured.
-```sh
-cd mobile/android
-./gradlew assembleRelease
-```
-The APK will be available in `mobile/android/app/build/outputs/apk/release/`.
+The Qt WebEngine runtime must be available to the application when launching the desktop build.
 
-## Building Linux Package
+## Android
+
+Install a Qt Android kit together with the matching Android SDK and NDK. Configure with the Qt-provided Android toolchain file and an Android ABI, then build the `mirage` target:
+
 ```sh
-# Ensure you have the binary built first
-cargo build --release -p mirage
-# Run the packaging script
-./packaging/linux/install.sh --build
+cmake -S . -B build-android \
+  -DCMAKE_TOOLCHAIN_FILE="$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake" \
+  -DQT_HOST_PATH="$QT_HOST_PATH" \
+  -DANDROID_ABI=arm64-v8a \
+  -DANDROID_PLATFORM=android-26
+cmake --build build-android --target mirage
 ```
 
-## Building Windows Installer
-Requires `makensis` on Linux or Windows.
-```sh
-# On Linux
-apt-get install nsis
-makensis packaging/windows/mirage.nsi
-```
+Use the Qt Android deployment tools to package and sign the application. Android uses the platform WebView implementation through Qt WebView; desktop builds use Qt WebEngine.
