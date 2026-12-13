@@ -5,6 +5,9 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   build-linux:
     name: Build Linux
@@ -14,7 +17,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev libxkbcommon-dev
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev \
+            libxkbcommon-dev pkg-config clang llvm python3
       - name: Build
         run: cargo build --release -p mirage
       - name: Package
@@ -23,9 +30,10 @@ jobs:
           tar -czf ../../mirage-x86_64-unknown-linux-gnu.tar.gz mirage
           cd ../..
           sha256sum mirage-x86_64-unknown-linux-gnu.tar.gz > mirage-x86_64-unknown-linux-gnu.tar.gz.sha256
-      - uses: softprops/action-gh-release@v1
+      - uses: actions/upload-artifact@v4
         with:
-          files: |
+          name: linux
+          path: |
             mirage-x86_64-unknown-linux-gnu.tar.gz
             mirage-x86_64-unknown-linux-gnu.tar.gz.sha256
 
@@ -44,9 +52,10 @@ jobs:
         run: |
           copy target\release\mirage.exe packaging\windows\
           makensis packaging\windows\mirage.nsi
-      - uses: softprops/action-gh-release@v1
+      - uses: actions/upload-artifact@v4
         with:
-          files: packaging/windows/Mirage-Setup-x64.exe
+          name: windows
+          path: packaging/windows/Mirage-Setup-x64.exe
 
   build-android:
     name: Build Android
@@ -58,22 +67,41 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      - name: Install NDK
+      - name: Install Android NDK
         run: |
-          sdkmanager --install "ndk;25.2.9519653"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/25.2.9519653" >> $GITHUB_ENV
+          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --install "ndk;25.2.9519653" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/25.2.9519653" >> "$GITHUB_ENV"
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android, x86_64-linux-android
       - uses: Swatinem/rust-cache@v2
       - name: Install cargo-ndk
-        run: cargo install cargo-ndk
-      - name: Build Android
+        run: cargo install cargo-ndk --locked
+      - name: Build APK
         run: |
           cd mobile/android
-          ./gradlew assembleRelease
-      - uses: softprops/action-gh-release@v1
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
         with:
-          files: mobile/android/app/build/outputs/apk/release/app-release.apk
+          name: android
+          path: mobile/android/app/build/outputs/apk/release/*.apk
+
+  release:
+    name: Publish Release
+    needs: [build-linux, build-windows, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: List artifacts
+        run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

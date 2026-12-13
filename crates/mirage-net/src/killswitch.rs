@@ -75,7 +75,10 @@ impl KillSwitch {
     /// Kill switch for the current effective UID.
     #[must_use]
     pub fn for_current_user() -> Self {
+        #[cfg(unix)]
         let uid = unsafe { libc::geteuid() };
+        #[cfg(not(unix))]
+        let uid = 0u32;
         Self {
             uid,
             backend: std::sync::Mutex::new(None),

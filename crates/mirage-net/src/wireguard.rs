@@ -13,6 +13,7 @@
 
 use std::io;
 use std::net::{IpAddr, SocketAddr};
+#[cfg(unix)]
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::sync::Arc;
 use std::time::Duration;
@@ -342,16 +343,21 @@ impl Drop for WireGuardTunnel {
     }
 }
 
+#[cfg(target_os = "linux")]
 const TUNSETIFF: libc::c_ulong = 0x4004_54ca;
+#[cfg(target_os = "linux")]
 const IFF_TUN: libc::c_short = 0x0001;
+#[cfg(target_os = "linux")]
 const IFF_NO_PI: libc::c_short = 0x1000;
 
 /// A Linux TUN interface.
+#[cfg(target_os = "linux")]
 pub struct TunDevice {
     fd: tokio::io::unix::AsyncFd<OwnedFd>,
     name: String,
 }
 
+#[cfg(target_os = "linux")]
 impl TunDevice {
     /// Open (and create if needed) a TUN interface. Requires `CAP_NET_ADMIN`.
     pub fn open(name: &str) -> io::Result<Self> {
@@ -436,6 +442,45 @@ impl TunDevice {
                 Err(_would_block) => continue,
             }
         }
+    }
+}
+
+/// Non-Linux stub: TUN interfaces are only implemented for Linux.
+#[cfg(not(target_os = "linux"))]
+pub struct TunDevice {
+    name: String,
+}
+
+#[cfg(not(target_os = "linux"))]
+impl TunDevice {
+    /// Always fails on non-Linux platforms.
+    pub fn open(_name: &str) -> io::Result<Self> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "TUN devices are only supported on Linux",
+        ))
+    }
+
+    /// Interface name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Always fails on non-Linux platforms.
+    pub async fn read_packet(&self) -> io::Result<Vec<u8>> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "TUN devices are only supported on Linux",
+        ))
+    }
+
+    /// Always fails on non-Linux platforms.
+    pub async fn write_packet(&self, _packet: &[u8]) -> io::Result<()> {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "TUN devices are only supported on Linux",
+        ))
     }
 }
 

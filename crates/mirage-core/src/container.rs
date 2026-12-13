@@ -38,9 +38,10 @@ pub enum ContainerKind {
     Custom,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub enum TorMode {
     /// No Tor. Direct or VPN/proxy route only.
+    #[default]
     Off,
     /// Tor with per-container isolation tokens.
     On,
@@ -74,12 +75,6 @@ pub struct ProxyRoute {
     pub hops: Vec<ProxyHop>,
     /// Exit country hint (ISO-3166 alpha-2) for Tor strict mode.
     pub exit_country: Option<String>,
-}
-
-impl Default for TorMode {
-    fn default() -> Self {
-        Self::Off
-    }
 }
 
 /// Deterministic fingerprint seed inputs. The seed is hashed with the container
